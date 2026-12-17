@@ -328,27 +328,27 @@
       </div>
 
       <div class="metrics" style="margin-top:12px;">
-        <div class="metric"><span>Batas Minimal Air</span><strong id="disp-min-level">20%</strong></div>
-        <div class="metric"><span>Batas Maksimal Air</span><strong id="disp-max-level">85%</strong></div>
+        <div class="metric"><span>Batas Bawah (Min Dasar)</span><strong id="disp-min-cm">15.0 cm</strong></div>
+        <div class="metric"><span>Batas Atas (Max Sensor)</span><strong id="disp-max-cm">25.0 cm</strong></div>
         <div class="metric"><span>Buzzer Peringatan</span><strong id="esp2-buzzer">MATI</strong></div>
         <div class="metric"><span>Layar LCD Panel</span><strong id="esp2-lcd">HIDUP</strong></div>
       </div>
 
       <div class="limit-box" style="margin-top:12px;">
         <div class="limit-top">
-          <span>Atur Batas Air (Mode AUTO)</span>
-          <small id="limit-sync-note">Kirim: SET_MIN &amp; SET_MAX</small>
+          <span>Atur Batas Jarak Air (Tinggi Menara: <span id="disp-tower-cm">110.0</span> cm)</span>
+          <small id="limit-sync-note">Kirim: SET_MIN_CM &amp; SET_MAX_CM</small>
         </div>
         <div class="limit-inputs">
           <div class="limit-field">
-            <label for="inp-min-level">Min Pompa ON (%)</label>
-            <input type="number" id="inp-min-level" min="0" max="99" value="20" />
+            <label for="inp-min-cm">Batas Bawah / Min Dasar (cm)</label>
+            <input type="number" id="inp-min-cm" step="0.1" min="0" value="15.0" />
           </div>
           <div class="limit-field">
-            <label for="inp-max-level">Max Pompa OFF (%)</label>
-            <input type="number" id="inp-max-level" min="1" max="100" value="85" />
+            <label for="inp-max-cm">Batas Atas / Max Sensor (cm)</label>
+            <input type="number" id="inp-max-cm" step="0.1" min="0" value="25.0" />
           </div>
-          <button type="button" class="limit-save" onclick="saveWaterLimits()">Simpan</button>
+          <button type="button" class="limit-save" onclick="saveDistanceLimits()">Simpan</button>
         </div>
       </div>
     </div>
@@ -401,8 +401,20 @@
   const TOPIC_STATUS = "menaraair/status";
   const TOPIC_CMD    = "menaraair/cmd";
 
+  const DEFAULT_TINGGI_MENARA = 110.0;
+  const DEFAULT_JARAK_MIN_DASAR = 15.0;
+  const DEFAULT_JARAK_MAX_SENSOR = 25.0;
+
   let client = null;
-  let appState = { mode: "AUTO", pump: "OFF", lcd: "ON", buzzer: "OFF", minLevel: 20, maxLevel: 85 };
+  let appState = {
+    mode: "AUTO",
+    pump: "OFF",
+    lcd: "ON",
+    buzzer: "OFF",
+    towerCm: DEFAULT_TINGGI_MENARA,
+    minCm: DEFAULT_JARAK_MIN_DASAR,
+    maxCm: DEFAULT_JARAK_MAX_SENSOR
+  };
 
   function addLog(text) {
     const box = document.getElementById("log-box");
@@ -412,42 +424,50 @@
 
   function loadSavedLimits() {
     try {
-      const savedLim = JSON.parse(localStorage.getItem("menara_air_limits"));
-      if (savedLim && typeof savedLim.minLevel === "number" && typeof savedLim.maxLevel === "number") {
-        appState.minLevel = savedLim.minLevel;
-        appState.maxLevel = savedLim.maxLevel;
+      const savedLim = JSON.parse(localStorage.getItem("menara_air_cm_limits"));
+      if (savedLim && typeof savedLim.minCm === "number" && typeof savedLim.maxCm === "number") {
+        appState.minCm = savedLim.minCm;
+        appState.maxCm = savedLim.maxCm;
+      }
+      if (savedLim && typeof savedLim.towerCm === "number" && savedLim.towerCm > 0) {
+        appState.towerCm = savedLim.towerCm;
       }
     } catch (e) {}
-    renderLimitsUI(false);
+    renderLimitsUI(true);
   }
 
   function renderLimitsUI(syncInputs = true) {
-    document.getElementById("disp-min-level").textContent = appState.minLevel + "%";
-    document.getElementById("disp-max-level").textContent = appState.maxLevel + "%";
+    document.getElementById("disp-min-cm").textContent = Number(appState.minCm).toFixed(1) + " cm";
+    document.getElementById("disp-max-cm").textContent = Number(appState.maxCm).toFixed(1) + " cm";
+    document.getElementById("disp-tower-cm").textContent = Number(appState.towerCm).toFixed(1);
     if (syncInputs) {
-      document.getElementById("inp-min-level").value = appState.minLevel;
-      document.getElementById("inp-max-level").value = appState.maxLevel;
+      document.getElementById("inp-min-cm").value = Number(appState.minCm).toFixed(1);
+      document.getElementById("inp-max-cm").value = Number(appState.maxCm).toFixed(1);
     }
   }
 
-  function saveWaterLimits() {
-    const minVal = parseInt(document.getElementById("inp-min-level").value, 10);
-    const maxVal = parseInt(document.getElementById("inp-max-level").value, 10);
+  function saveDistanceLimits() {
+    const minVal = parseFloat(document.getElementById("inp-min-cm").value);
+    const maxVal = parseFloat(document.getElementById("inp-max-cm").value);
 
-    if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal < 0 || maxVal > 100 || minVal >= maxVal) {
-      alert("Pastikan Min < Maks dan berada di rentang 0–100%.");
+    if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal < 0 || maxVal < 0) {
+      alert("Masukkan angka jarak (cm) yang valid dan tidak negatif.");
       return;
     }
 
-    appState.minLevel = minVal;
-    appState.maxLevel = maxVal;
-    localStorage.setItem("menara_air_limits", JSON.stringify({ minLevel: minVal, maxLevel: maxVal }));
+    appState.minCm = minVal;
+    appState.maxCm = maxVal;
+    localStorage.setItem("menara_air_cm_limits", JSON.stringify({
+      towerCm: appState.towerCm,
+      minCm: minVal,
+      maxCm: maxVal
+    }));
     renderLimitsUI(true);
 
     if (client && client.connected) {
-      sendCmd(`SET_MIN:${minVal}`);
-      sendCmd(`SET_MAX:${maxVal}`);
-      document.getElementById("limit-sync-note").textContent = `Terkirim: Min ${minVal}%, Maks ${maxVal}%`;
+      sendCmd(`SET_MIN_CM:${minVal}`);
+      sendCmd(`SET_MAX_CM:${maxVal}`);
+      document.getElementById("limit-sync-note").textContent = `Terkirim: Min ${minVal.toFixed(1)} cm, Maks ${maxVal.toFixed(1)} cm`;
     } else {
       document.getElementById("limit-sync-note").textContent = "Tersimpan lokal (belum terhubung MQTT)";
     }
@@ -561,8 +581,9 @@
     appState.lcd = d.lcd || "ON";
     appState.buzzer = d.buzzer || "OFF";
 
-    if (typeof d.min_level === "number") appState.minLevel = d.min_level;
-    if (typeof d.max_level === "number") appState.maxLevel = d.max_level;
+    if (typeof d.tinggi_menara === "number" && d.tinggi_menara > 0) appState.towerCm = d.tinggi_menara;
+    if (typeof d.min_cm === "number") appState.minCm = d.min_cm;
+    if (typeof d.max_cm === "number") appState.maxCm = d.max_cm;
     renderLimitsUI(false);
 
     const e2Badge = document.getElementById("esp2-conn");
