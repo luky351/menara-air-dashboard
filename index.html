@@ -133,6 +133,49 @@
     .metric span { display: block; font-size: 0.78rem; color: var(--muted); }
     .metric strong { display: block; font-size: 1.02rem; margin-top: 3px; }
 
+    .limit-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .limit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .limit-top span { font-size: 0.82rem; font-weight: 700; color: var(--primary); }
+    .limit-top small { font-size: 0.78rem; color: var(--muted); }
+    .limit-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .limit-field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0;
+    }
+    .limit-field input {
+      width: 100%;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #090e1a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .limit-save {
+      padding: 9px 14px;
+      flex: 0 0 auto;
+    }
+
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
     button {
       background: var(--primary-dark);
@@ -285,8 +328,28 @@
       </div>
 
       <div class="metrics" style="margin-top:12px;">
+        <div class="metric"><span>Batas Minimal Air</span><strong id="disp-min-level">20%</strong></div>
+        <div class="metric"><span>Batas Maksimal Air</span><strong id="disp-max-level">85%</strong></div>
         <div class="metric"><span>Buzzer Peringatan</span><strong id="esp2-buzzer">MATI</strong></div>
         <div class="metric"><span>Layar LCD Panel</span><strong id="esp2-lcd">HIDUP</strong></div>
+      </div>
+
+      <div class="limit-box" style="margin-top:12px;">
+        <div class="limit-top">
+          <span>Atur Batas Air (Mode AUTO)</span>
+          <small id="limit-sync-note">Kirim: SET_MIN &amp; SET_MAX</small>
+        </div>
+        <div class="limit-inputs">
+          <div class="limit-field">
+            <label for="inp-min-level">Min Pompa ON (%)</label>
+            <input type="number" id="inp-min-level" min="0" max="99" value="20" />
+          </div>
+          <div class="limit-field">
+            <label for="inp-max-level">Max Pompa OFF (%)</label>
+            <input type="number" id="inp-max-level" min="1" max="100" value="85" />
+          </div>
+          <button type="button" class="limit-save" onclick="saveWaterLimits()">Simpan</button>
+        </div>
       </div>
     </div>
 
@@ -339,12 +402,55 @@
   const TOPIC_CMD    = "menaraair/cmd";
 
   let client = null;
-  let appState = { mode: "AUTO", pump: "OFF", lcd: "ON", buzzer: "OFF" };
+  let appState = { mode: "AUTO", pump: "OFF", lcd: "ON", buzzer: "OFF", minLevel: 20, maxLevel: 85 };
 
   function addLog(text) {
     const box = document.getElementById("log-box");
     const t = new Date().toLocaleTimeString("id-ID");
     box.innerHTML = `[${t}] ${text}<br>` + box.innerHTML.split("<br>").slice(0, 30).join("<br>");
+  }
+
+  function loadSavedLimits() {
+    try {
+      const savedLim = JSON.parse(localStorage.getItem("menara_air_limits"));
+      if (savedLim && typeof savedLim.minLevel === "number" && typeof savedLim.maxLevel === "number") {
+        appState.minLevel = savedLim.minLevel;
+        appState.maxLevel = savedLim.maxLevel;
+      }
+    } catch (e) {}
+    renderLimitsUI(false);
+  }
+
+  function renderLimitsUI(syncInputs = true) {
+    document.getElementById("disp-min-level").textContent = appState.minLevel + "%";
+    document.getElementById("disp-max-level").textContent = appState.maxLevel + "%";
+    if (syncInputs) {
+      document.getElementById("inp-min-level").value = appState.minLevel;
+      document.getElementById("inp-max-level").value = appState.maxLevel;
+    }
+  }
+
+  function saveWaterLimits() {
+    const minVal = parseInt(document.getElementById("inp-min-level").value, 10);
+    const maxVal = parseInt(document.getElementById("inp-max-level").value, 10);
+
+    if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal < 0 || maxVal > 100 || minVal >= maxVal) {
+      alert("Pastikan Min < Maks dan berada di rentang 0–100%.");
+      return;
+    }
+
+    appState.minLevel = minVal;
+    appState.maxLevel = maxVal;
+    localStorage.setItem("menara_air_limits", JSON.stringify({ minLevel: minVal, maxLevel: maxVal }));
+    renderLimitsUI(true);
+
+    if (client && client.connected) {
+      sendCmd(`SET_MIN:${minVal}`);
+      sendCmd(`SET_MAX:${maxVal}`);
+      document.getElementById("limit-sync-note").textContent = `Terkirim: Min ${minVal}%, Maks ${maxVal}%`;
+    } else {
+      document.getElementById("limit-sync-note").textContent = "Tersimpan lokal (belum terhubung MQTT)";
+    }
   }
 
   function loadSavedCreds() {
@@ -455,6 +561,10 @@
     appState.lcd = d.lcd || "ON";
     appState.buzzer = d.buzzer || "OFF";
 
+    if (typeof d.min_level === "number") appState.minLevel = d.min_level;
+    if (typeof d.max_level === "number") appState.maxLevel = d.max_level;
+    renderLimitsUI(false);
+
     const e2Badge = document.getElementById("esp2-conn");
     e2Badge.textContent = "DATA DITERIMA";
     e2Badge.className = "pill ok";
@@ -501,6 +611,7 @@
       : "Deep Sleep (tiap 30s)";
   }
 
+  loadSavedLimits();
   loadSavedCreds();
 </script>
 </body>
