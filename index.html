@@ -328,8 +328,6 @@
       </div>
 
       <div class="metrics" style="margin-top:12px;">
-        <div class="metric"><span>Batas Bawah (Min Dasar)</span><strong id="disp-min-cm">15.0 cm</strong></div>
-        <div class="metric"><span>Batas Atas (Max Sensor)</span><strong id="disp-max-cm">25.0 cm</strong></div>
         <div class="metric"><span>Buzzer Peringatan</span><strong id="esp2-buzzer">MATI</strong></div>
         <div class="metric"><span>Layar LCD Panel</span><strong id="esp2-lcd">HIDUP</strong></div>
       </div>
@@ -437,8 +435,6 @@
   }
 
   function renderLimitsUI(syncInputs = true) {
-    document.getElementById("disp-min-cm").textContent = Number(appState.minCm).toFixed(1) + " cm";
-    document.getElementById("disp-max-cm").textContent = Number(appState.maxCm).toFixed(1) + " cm";
     document.getElementById("disp-tower-cm").textContent = Number(appState.towerCm).toFixed(1);
     if (syncInputs) {
       document.getElementById("inp-min-cm").value = Number(appState.minCm).toFixed(1);
