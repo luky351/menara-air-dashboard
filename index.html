@@ -149,8 +149,28 @@
     .topbar-dropdown button { width: 100%; justify-content: flex-start; }
 
     @media (max-width: 768px) {
+      .topbar {
+        position: relative;
+      }
       .topbar-actions--desktop { display: none; }
-      .topbar-mobile-menu { display: block; }
+      .topbar-mobile-menu {
+        display: block;
+        position: static;
+        width: 100%;
+      }
+      #btn-menu-mobile {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .topbar-dropdown {
+        left: 0;
+        right: 0;
+        top: calc(100% + 8px);
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
     }
 
     /* Tank layout */
@@ -341,8 +361,10 @@
 
       <div class="topbar-mobile-menu">
         <button id="btn-menu-mobile" type="button" aria-expanded="false" aria-controls="menu-dropdown-mobile">
-          <span id="m-menu-dot" class="menu-dot off"></span>
-          <span id="m-menu-summary">MQTT · --:--</span>
+          <span style="display:inline-flex;align-items:center;gap:8px;">
+            <span id="m-menu-dot" class="menu-dot off"></span>
+            <span id="m-menu-summary">MQTT · --:--</span>
+          </span>
           <span>▾</span>
         </button>
         <div id="menu-dropdown-mobile" class="topbar-dropdown">
@@ -650,7 +672,6 @@
       syncTopbarMobile();
     }
 
-    // Hook untuk file EMQX WebSocket terpisah
     window.updateMenaraAirStatus = (payload) => {
       updateUI(payload);
     };
@@ -789,7 +810,6 @@
       });
     }
 
-    // Dropdown mobile
     const menuBtn = document.getElementById("btn-menu-mobile");
     const menuDropdown = document.getElementById("menu-dropdown-mobile");
     menuBtn.addEventListener("click", (e) => {
@@ -804,7 +824,6 @@
       }
     });
 
-    // Kontrol utama
     document.getElementById("btn-mode").addEventListener("click", () => {
       const next = state.status.mode === "AUTO" ? "MODE_MANUAL" : "MODE_AUTO";
       sendCmd({ cmd: next });
@@ -832,7 +851,6 @@
       sendCmd({ cmd: next });
     });
 
-    // Dimensi, IP, Wi-Fi
     document.getElementById("btn-simpan-cfg").addEventListener("click", () => {
       const tinggi = Number(document.getElementById("cfg-tinggi").value);
       const min = Number(document.getElementById("cfg-min").value);
