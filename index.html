@@ -151,7 +151,7 @@
     .limit-top small { font-size: 0.78rem; color: var(--muted); }
     .limit-inputs {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
+      grid-template-columns: 1fr 1fr 1fr auto;
       gap: 8px;
       align-items: end;
     }
@@ -318,10 +318,14 @@
 
       <div class="limit-box" style="margin-top:12px;">
         <div class="limit-top">
-          <span>Atur Batas Jarak Air (Tinggi Menara: <span id="disp-tower-cm">110.0</span> cm)</span>
-          <small id="limit-sync-note">Kirim: SET_MIN_CM &amp; SET_MAX_CM</small>
+          <span>Atur Dimensi &amp; Batas Air (Tinggi: <span id="disp-tower-cm">110.0</span> cm)</span>
+          <small id="limit-sync-note">Kirim via Lokal / MQTT</small>
         </div>
         <div class="limit-inputs">
+          <div>
+            <label for="inp-tower-cm">Tinggi Menara (cm)</label>
+            <input type="number" id="inp-tower-cm" step="0.1" min="10" value="110.0" />
+          </div>
           <div>
             <label for="inp-min-cm">Min Dasar (cm)</label>
             <input type="number" id="inp-min-cm" step="0.1" min="0" value="15.0" />
@@ -388,7 +392,7 @@
       </div>
 
       <div class="note" style="margin-top:12px;">
-        <strong>Auto-Sync IP:</strong> Saat <em>Terapkan IP</em> ditekan, dashboard mengirim <code>SET_IP:ip1,ip2,gw</code> ke MQTT. ESP2 menyimpan ke EEPROM, meneruskan lewat UDP ke ESP1, lalu keduanya restart dengan IP baru.
+        <strong>Auto-Sync IP:</strong> Saat <em>Terapkan IP</em> ditekan, dashboard mengirim perintah JSON <code>SET_IP</code> ke MQTT. ESP2 menyimpan ke NVS, meneruskan lewat UDP ke ESP1, lalu keduanya restart dengan IP baru.
       </div>
     </div>
   </div>
@@ -459,7 +463,7 @@
     localStorage.setItem("menara_air_ips", JSON.stringify({ ipEsp1: ip1, ipEsp2: ip2, gateway: gw }));
     renderIPs();
 
-    const payload = `SET_IP:${ip1},${ip2},${gw}`;
+    const payload = JSON.stringify({ cmd: "SET_IP", esp1: ip1, esp2: ip2, gw: gw });
     if (client && client.connected) {
       client.publish(TOPIC_CMD, payload);
       addLog(`TX ${TOPIC_CMD}: ${payload}`);
@@ -472,36 +476,52 @@
   function renderLimitsUI(syncInputs = true) {
     document.getElementById("disp-tower-cm").textContent = Number(appState.towerCm).toFixed(1);
     if (syncInputs) {
+      document.getElementById("inp-tower-cm").value = Number(appState.towerCm).toFixed(1);
       document.getElementById("inp-min-cm").value = Number(appState.minCm).toFixed(1);
       document.getElementById("inp-max-cm").value = Number(appState.maxCm).toFixed(1);
     }
   }
 
   function saveDistanceLimits() {
+    const towerVal = parseFloat(document.getElementById("inp-tower-cm").value);
     const minVal = parseFloat(document.getElementById("inp-min-cm").value);
     const maxVal = parseFloat(document.getElementById("inp-max-cm").value);
 
-    if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal < 0 || maxVal < 0) {
-      alert("Masukkan angka jarak (cm) yang valid dan tidak negatif.");
+    if (Number.isNaN(towerVal) || Number.isNaN(minVal) || Number.isNaN(maxVal) || towerVal <= 0 || minVal < 0 || maxVal < 0) {
+      alert("Masukkan angka dimensi/jarak (cm) yang valid.");
       return;
     }
 
+    appState.towerCm = towerVal;
     appState.minCm = minVal;
     appState.maxCm = maxVal;
     localStorage.setItem("menara_air_cm_limits", JSON.stringify({
-      towerCm: appState.towerCm,
+      towerCm: towerVal,
       minCm: minVal,
       maxCm: maxVal
     }));
     renderLimitsUI(true);
 
+    if (useLocalHttp) {
+      Promise.all([
+        fetch(`http://${appState.ipEsp2}/set_tinggi?tinggi=${towerVal}`),
+        fetch(`http://${appState.ipEsp2}/set_min_dasar?min=${minVal}`),
+        fetch(`http://${appState.ipEsp2}/set_max_sensor?max=${maxVal}`)
+      ]).then(() => {
+        document.getElementById("limit-sync-note").textContent = `Tersimpan lokal: ${towerVal}/${minVal}/${maxVal} cm`;
+        setTimeout(() => checkLocalESP2(false), 300);
+      }).catch(() => addLog("Gagal simpan batas lewat lokal"));
+      return;
+    }
+
     if (client && client.connected) {
+      client.publish(TOPIC_CMD, `SET_TINGGI_CM:${towerVal}`);
       client.publish(TOPIC_CMD, `SET_MIN_CM:${minVal}`);
       client.publish(TOPIC_CMD, `SET_MAX_CM:${maxVal}`);
-      addLog(`TX ${TOPIC_CMD}: SET_MIN_CM:${minVal}, SET_MAX_CM:${maxVal}`);
-      document.getElementById("limit-sync-note").textContent = `Terkirim: Min ${minVal.toFixed(1)}, Max ${maxVal.toFixed(1)}`;
+      addLog(`TX ${TOPIC_CMD}: SET_TINGGI_CM:${towerVal}, SET_MIN_CM:${minVal}, SET_MAX_CM:${maxVal}`);
+      document.getElementById("limit-sync-note").textContent = `Terkirim MQTT: ${towerVal}/${minVal}/${maxVal} cm`;
     } else {
-      document.getElementById("limit-sync-note").textContent = "Tersimpan lokal (MQTT belum terhubung)";
+      document.getElementById("limit-sync-note").textContent = "Tersimpan lokal (belum terhubung)";
     }
   }
 
@@ -644,8 +664,9 @@
       else if (cmd === "BUZ_OFF") url = `http://${appState.ipEsp2}/buzzer_control?status=OFF`;
 
       if (url) {
+        addLog(`TX LOKAL: ${cmd}`);
         fetch(url)
-          .then(() => setTimeout(() => checkLocalESP2(false), 300))
+          .then(() => setTimeout(() => checkLocalESP2(false), 250))
           .catch(() => addLog("Gagal kirim lokal"));
         return;
       }
@@ -720,7 +741,7 @@
   loadSavedPrefs();
   loadSavedCreds();
   checkLocalESP2(false);
-  setInterval(() => { if (useLocalHttp) checkLocalESP2(false); }, 4000);
+  setInterval(() => { if (useLocalHttp) checkLocalESP2(false); }, 2000);
 </script>
 </body>
 </html>
