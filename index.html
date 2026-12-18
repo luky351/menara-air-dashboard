@@ -3,808 +3,899 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IoT Command Center — Online &amp; Lokal</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0b1120">
-  <link rel="apple-touch-icon" href="icon.png">
+  <title>IoT Command Center — Menara Air</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --surface-2: #19243e;
-      --border: #263554;
-      --text: #f1f5f9;
+      --bg: #070d1a;
+      --card: #0f172a;
+      --card-2: #131f38;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #e2e8f0;
       --muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-dark: #0284c7;
+      --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
-      --danger: #ef4444;
+      --err: #ef4444;
+      --radius: 14px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
-      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
     }
-    header {
-      background: var(--surface);
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 20px;
-      margin-bottom: 16px;
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
     }
-    .brand h1 { font-size: 1.3rem; color: var(--primary); }
-    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
-    .header-actions {
+    .topbar-title h1 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+    .topbar-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+    .topbar-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .pill {
-      padding: 5px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      background: var(--surface-2);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.14);
       border: 1px solid var(--border);
+      white-space: nowrap;
     }
-    .pill.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: #22c55e; }
-    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: #f59e0b; }
-    .pill.danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: #ef4444; }
+    .pill.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .pill.err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
     .pill.muted { color: var(--muted); }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 16px;
+    button, input {
+      font: inherit;
+      border-radius: 10px;
     }
-    .card {
-      background: var(--surface);
+    button {
+      cursor: pointer;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
+      background: var(--card-2);
+      color: var(--text);
+      padding: 9px 12px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+
+    /* Mobile topbar dropdown */
+    .topbar-mobile-menu { display: none; position: relative; }
+    .menu-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+    .menu-dot.warn { background: var(--warn); }
+    .menu-dot.off { background: var(--err); }
+    .topbar-dropdown {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 240px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topbar-dropdown.open { display: flex; }
+    .topbar-dropdown-meta {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
+      gap: 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
-    .card-header {
+    .topbar-dropdown-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
       gap: 8px;
+      font-size: 0.82rem;
     }
-    .card-header h2 { font-size: 1.08rem; }
-    .sub-ip { font-size: 0.8rem; color: var(--muted); font-family: monospace; }
+    .topbar-dropdown-label { color: var(--muted); }
+    .topbar-dropdown-value { font-weight: 600; text-align: right; }
+    .topbar-dropdown button { width: 100%; justify-content: flex-start; }
 
+    @media (max-width: 768px) {
+      .topbar-actions--desktop { display: none; }
+      .topbar-mobile-menu { display: block; }
+    }
+
+    /* Tank layout */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
     .tank-box {
       display: flex;
       align-items: center;
       gap: 18px;
-      background: var(--surface-2);
       padding: 14px;
       border-radius: 12px;
+      background: rgba(2, 6, 23, 0.55);
       border: 1px solid var(--border);
     }
     .tank-visual {
-      width: 68px;
-      height: 120px;
-      border: 3px solid #64748b;
-      border-radius: 10px;
-      background: #090e1a;
       position: relative;
+      width: 74px;
+      height: 150px;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      border-radius: 12px;
       overflow: hidden;
+      background: rgba(15, 23, 42, 0.9);
       flex-shrink: 0;
     }
     .tank-fill {
       position: absolute;
-      bottom: 0; left: 0; right: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       height: 0%;
       background: linear-gradient(180deg, #38bdf8, #0284c7);
-      transition: height 0.5s ease;
+      transition: height 0.45s ease;
     }
-    .tank-stats .percent { font-size: 2.5rem; font-weight: 800; line-height: 1.05; }
-    .tank-stats .detail { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .tank-stats {
+      min-width: 0;
+      flex: 1;
     }
-    .metric {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    .tank-pct {
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1.1;
     }
-    .metric span { display: block; font-size: 0.78rem; color: var(--muted); }
-    .metric strong { display: block; font-size: 1.02rem; margin-top: 3px; }
-
-    .limit-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .limit-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .limit-top span { font-size: 0.82rem; font-weight: 700; color: var(--primary); }
-    .limit-top small { font-size: 0.78rem; color: var(--muted); }
-    .limit-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr auto;
-      gap: 8px;
-      align-items: end;
-    }
-    .ip-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr auto;
-      gap: 8px;
-      align-items: end;
-    }
-    label { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 0; }
-    input {
-      width: 100%;
-      padding: 8px 10px;
-      margin-top: 4px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #090e1a;
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button {
-      background: var(--primary-dark);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      flex: 1 1 auto;
-      transition: opacity 0.15s, transform 0.1s;
-    }
-    button:active { transform: scale(0.98); }
-    button.on { background: #16a34a; }
-    button.off { background: #dc2626; }
-    button.sec { background: #334155; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    .note {
-      font-size: 0.84rem;
+    .tank-dist {
       color: var(--muted);
-      line-height: 1.45;
-      background: rgba(15, 23, 42, 0.55);
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+      margin-top: 4px;
+      font-size: 0.95rem;
     }
-
-    .login-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 17, 32, 0.92);
+    .tank-badges {
       display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-      z-index: 999;
-    }
-    .login-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      width: 100%;
-      max-width: 420px;
-    }
-    .login-box h2 { color: var(--primary); margin-bottom: 6px; font-size: 1.25rem; }
-    .login-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
-    .err-msg { color: #f87171; font-size: 0.85rem; margin-top: 10px; min-height: 20px; }
-
-    details {
-      margin-top: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-    }
-    summary { cursor: pointer; font-weight: 700; color: var(--primary); font-size: 1rem; }
-    .log-box {
+      flex-wrap: wrap;
+      gap: 8px;
       margin-top: 10px;
-      background: #090e1a;
+    }
+    .badge-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 480px) {
+      .tank-box {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .tank-visual {
+        width: 100%;
+        height: 44px;
+      }
+      .tank-fill {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: auto;
+        width: 0%;
+        height: 100% !important;
+        transition: width 0.45s ease;
+      }
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .mini-card {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.45);
       border: 1px solid var(--border);
-      border-radius: 10px;
+    }
+    .mini-label { color: var(--muted); font-size: 0.8rem; }
+    .mini-val { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 9px 11px;
+      background: #020617;
+      border: 1px solid var(--border);
+      color: var(--text);
+      min-height: 40px;
+    }
+    .pass-wrap {
+      display: flex;
+      gap: 6px;
+    }
+    .pass-wrap input { flex: 1; }
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 14px 0;
+    }
+    pre.log-box {
+      margin: 0;
       padding: 10px;
-      font-family: monospace;
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      max-height: 160px;
-      overflow-y: auto;
-      line-height: 1.5;
+      border-radius: 10px;
+      background: #020617;
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      max-height: 180px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    @media (max-width: 720px) {
-      .ip-inputs, .limit-inputs { grid-template-columns: 1fr; }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      max-width: 340px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 0.85rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 90;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
     }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
-
-<div id="login-overlay" class="login-overlay">
-  <div class="login-box">
-    <h2>Login EMQX Cloud</h2>
-    <p>Masukkan kredensial MQTT Anda. Data disimpan di <code>localStorage</code> browser/perangkat ini.</p>
-    <form onsubmit="handleLogin(event)">
-      <label>Broker Host (WSS):</label>
-      <input type="text" id="inp-host" value="u8188131.ala.asia-southeast1.emqxsl.com" required />
-      <label>WebSocket Port (SSL):</label>
-      <input type="number" id="inp-port" value="8084" required />
-      <label>Username MQTT:</label>
-      <input type="text" id="inp-user" placeholder="keysadjo" required />
-      <label>Password MQTT:</label>
-      <input type="password" id="inp-pass" placeholder="Masukkan password Anda" required />
-      <div class="err-msg" id="login-err"></div>
-      <div class="btn-row" style="margin-top:12px;">
-        <button type="submit" class="on">Hubungkan ke Broker</button>
+  <div class="container">
+    <header class="card topbar">
+      <div class="topbar-title">
+        <h1>IoT Command Center — Menara Air</h1>
+        <div id="sub-ips" class="topbar-sub">ESP1: 192.168.1.111 · ESP2: 192.168.1.222</div>
       </div>
-    </form>
-  </div>
-</div>
 
-<header>
-  <div class="brand">
-    <h1>IoT Command Center</h1>
-    <p>Prototipe • IP ESP1: <strong id="hdr-ip1">192.168.1.111</strong> • IP ESP2: <strong id="hdr-ip2">192.168.1.222</strong></p>
-  </div>
-  <div class="header-actions">
-    <span id="route-badge" class="pill muted">JALUR: MQTT</span>
-    <span id="mqtt-status" class="pill warn">TERPUTUS</span>
-    <span class="pill muted">Jam ESP2: <strong id="hdr-time">--:--</strong></span>
-    <button class="sec" style="padding:7px 12px;flex:0 0 auto;" onclick="checkLocalESP2(true)">Cek Lokal</button>
-    <button class="sec" style="padding:7px 12px;flex:0 0 auto;" onclick="logoutMQTT()">Ganti Akun</button>
-  </div>
-</header>
+      <div class="topbar-actions topbar-actions--desktop">
+        <span id="badge-jalur" class="pill">JALUR: MQTT</span>
+        <span id="badge-mqtt" class="pill warn">EMQX OFFLINE</span>
+        <span id="badge-jam" class="pill">Jam ESP2: --:--</span>
+        <button id="btn-cek-lokal" type="button">Cek Lokal</button>
+        <button id="btn-ganti-akun" type="button">Ganti Akun</button>
+      </div>
 
-<div class="grid">
-  <div class="card">
-    <div>
-      <div class="card-header">
-        <div>
-          <h2>ESP2 • Kontrol Pompa &amp; Toren</h2>
-          <div class="sub-ip">Topik: menaraair/status &amp; menaraair/cmd</div>
+      <div class="topbar-mobile-menu">
+        <button id="btn-menu-mobile" type="button" aria-expanded="false" aria-controls="menu-dropdown-mobile">
+          <span id="m-menu-dot" class="menu-dot off"></span>
+          <span id="m-menu-summary">MQTT · --:--</span>
+          <span>▾</span>
+        </button>
+        <div id="menu-dropdown-mobile" class="topbar-dropdown">
+          <div class="topbar-dropdown-meta">
+            <div class="topbar-dropdown-row">
+              <span class="topbar-dropdown-label">Jalur</span>
+              <span id="m-badge-jalur" class="topbar-dropdown-value">JALUR: MQTT</span>
+            </div>
+            <div class="topbar-dropdown-row">
+              <span class="topbar-dropdown-label">Broker</span>
+              <span id="m-badge-mqtt" class="topbar-dropdown-value">EMQX OFFLINE</span>
+            </div>
+            <div class="topbar-dropdown-row">
+              <span class="topbar-dropdown-label">Jam ESP2</span>
+              <span id="m-badge-jam" class="topbar-dropdown-value">--:--</span>
+            </div>
+            <div class="topbar-dropdown-row">
+              <span class="topbar-dropdown-label">IP ESP2</span>
+              <span id="m-ip-esp2" class="topbar-dropdown-value">192.168.1.222</span>
+            </div>
+          </div>
+          <button id="m-btn-cek-lokal" type="button">Cek Lokal</button>
+          <button id="m-btn-ganti-akun" type="button">Ganti Akun</button>
         </div>
-        <span id="esp2-conn" class="pill warn">MENUNGGU</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <strong>ESP2 • Kontrol Pompa &amp; Toren</strong>
+          <div class="topbar-sub">Topik: menaraair/status &amp; menaraair/cmd</div>
+        </div>
+        <span id="esp2-state-pill" class="pill warn">MENUNGGU</span>
       </div>
 
-      <div class="tank-box" style="margin-top:14px;">
-        <div class="tank-visual"><div id="tank-fill" class="tank-fill"></div></div>
+      <div class="tank-box">
+        <div class="tank-visual">
+          <div id="tank-fill" class="tank-fill"></div>
+        </div>
         <div class="tank-stats">
-          <div class="percent" id="esp2-level">0%</div>
-          <div class="detail">Jarak Terfilter: <strong id="esp2-dist">0.0 cm</strong></div>
-          <div class="detail" style="margin-top:6px;">
-            Pompa: <span id="esp2-pump" class="pill muted">MATI</span>
-            &nbsp;Mode: <span id="esp2-mode" class="pill ok">AUTO</span>
+          <div id="esp2-level" class="tank-pct">0%</div>
+          <div id="esp2-dist" class="tank-dist">Jarak Terfilter: 0.0 cm</div>
+          <div class="tank-badges">
+            <span class="badge-item">Pompa: <span id="esp2-pump" class="pill muted">MATI</span></span>
+            <span class="badge-item">Mode: <span id="esp2-mode" class="pill ok">AUTO</span></span>
           </div>
         </div>
       </div>
 
-      <div class="metrics" style="margin-top:12px;">
-        <div class="metric"><span>Buzzer Peringatan</span><strong id="esp2-buzzer">MATI</strong></div>
-        <div class="metric"><span>Layar LCD Panel</span><strong id="esp2-lcd">HIDUP</strong></div>
-      </div>
-
-      <div class="limit-box" style="margin-top:12px;">
-        <div class="limit-top">
-          <span>Atur Dimensi &amp; Batas Air (Tinggi: <span id="disp-tower-cm">110.0</span> cm)</span>
-          <small id="limit-sync-note">Kirim via Lokal / MQTT</small>
+      <div class="mini-grid">
+        <div class="mini-card">
+          <div class="mini-label">Buzzer Peringatan</div>
+          <div id="esp2-buz" class="mini-val">MATI</div>
         </div>
-        <div class="limit-inputs">
-          <div>
-            <label for="inp-tower-cm">Tinggi Menara (cm)</label>
-            <input type="number" id="inp-tower-cm" step="0.1" min="10" value="110.0" />
-          </div>
-          <div>
-            <label for="inp-min-cm">Min Dasar (cm)</label>
-            <input type="number" id="inp-min-cm" step="0.1" min="0" value="15.0" />
-          </div>
-          <div>
-            <label for="inp-max-cm">Max Sensor (cm)</label>
-            <input type="number" id="inp-max-cm" step="0.1" min="0" value="25.0" />
-          </div>
-          <button type="button" onclick="saveDistanceLimits()">Simpan</button>
+        <div class="mini-card">
+          <div class="mini-label">Layar LCD Panel</div>
+          <div id="esp2-lcd" class="mini-val">HIDUP</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-label">Sensor ESP1</div>
+          <div id="esp1-seen" class="mini-val">MENUNGGU</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-label">Jarak Mentah / Umur</div>
+          <div id="esp1-raw" class="mini-val">- cm · -s</div>
         </div>
       </div>
 
-      <div class="limit-box" style="margin-top:12px;">
-        <div class="limit-top">
-          <span>Custom IP Prototipe (Auto-Sync &amp; Restart ESP)</span>
-          <small id="ip-sync-note">Default: .111 &amp; .222</small>
-        </div>
-        <div class="ip-inputs">
-          <div>
-            <label for="inp-ip1">IP ESP1</label>
-            <input type="text" id="inp-ip1" value="192.168.1.111" />
-          </div>
-          <div>
-            <label for="inp-ip2">IP ESP2</label>
-            <input type="text" id="inp-ip2" value="192.168.1.222" />
-          </div>
-          <div>
-            <label for="inp-gw">Gateway</label>
-            <input type="text" id="inp-gw" value="192.168.1.1" />
-          </div>
-          <button type="button" class="on" onclick="saveCustomIPs()">Terapkan IP</button>
-        </div>
+      <div class="controls-row">
+        <button id="btn-mode" type="button" class="primary">Ganti Mode</button>
+        <button id="btn-pump-on" type="button">Pompa ON</button>
+        <button id="btn-pump-off" type="button">Pompa OFF</button>
+        <button id="btn-lcd" type="button">Toggle LCD</button>
+        <button id="btn-buz" type="button">Toggle Buzzer</button>
       </div>
-    </div>
+    </section>
 
-    <div>
-      <div class="btn-row">
-        <button onclick="sendCmd(appState.mode === 'AUTO' ? 'MODE_MANUAL' : 'MODE_AUTO')">Ganti Mode</button>
-        <button id="btn-on" class="on" onclick="sendCmd('PUMP_ON')">Pompa ON</button>
-        <button id="btn-off" class="off" onclick="sendCmd('PUMP_OFF')">Pompa OFF</button>
+    <section class="card">
+      <div class="section-head">
+        <strong>Atur Dimensi &amp; Batas Air</strong>
+        <span id="dim-summary" class="topbar-sub">Tinggi: 110.0 cm</span>
       </div>
-      <div class="btn-row" style="margin-top:8px;">
-        <button class="sec" onclick="sendCmd(appState.lcd === 'ON' ? 'LCD_OFF' : 'LCD_ON')">Toggle LCD</button>
-        <button class="sec" onclick="sendCmd(appState.buzzer === 'ON' ? 'BUZ_OFF' : 'BUZ_ON')">Toggle Buzzer</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div>
-      <div class="card-header">
+      <div class="form-grid">
         <div>
-          <h2>ESP1 • Sensor Ultrasonik Menara</h2>
-          <div class="sub-ip">UDP Port 12345 → ESP2 → MQTT</div>
+          <label for="cfg-tinggi">Tinggi Menara (cm)</label>
+          <input id="cfg-tinggi" type="number" step="0.5" value="110.0" />
         </div>
-        <span id="esp1-state" class="pill warn">MENUNGGU</span>
+        <div>
+          <label for="cfg-min">Min Dasar (cm)</label>
+          <input id="cfg-min" type="number" step="0.5" value="15.0" />
+        </div>
+        <div>
+          <label for="cfg-max">Max Sensor (cm)</label>
+          <input id="cfg-max" type="number" step="0.5" value="105.0" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btn-simpan-cfg" type="button" class="primary" style="width:100%;">Simpan Dimensi</button>
+        </div>
       </div>
 
-      <div class="metrics" style="margin-top:14px;">
-        <div class="metric"><span>Jarak Mentah (Terakhir)</span><strong id="esp1-raw">0.00 cm</strong></div>
-        <div class="metric"><span>Update Terakhir ke ESP2</span><strong id="esp1-age">Belum ada</strong></div>
-        <div class="metric"><span>Status Daya ESP1</span><strong id="esp1-sleep">Standby / Loop</strong></div>
-        <div class="metric"><span>Pesan Masuk Terakhir</span><strong id="last-rx">-</strong></div>
+      <hr class="divider" />
+
+      <div class="section-head">
+        <strong>IP Perangkat &amp; Gateway</strong>
+        <span class="topbar-sub">Kirim SET_IP via MQTT / Lokal</span>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="ip-esp1">IP ESP1</label>
+          <input id="ip-esp1" type="text" value="192.168.1.111" />
+        </div>
+        <div>
+          <label for="ip-esp2">IP ESP2</label>
+          <input id="ip-esp2" type="text" value="192.168.1.222" />
+        </div>
+        <div>
+          <label for="ip-gw">Gateway</label>
+          <input id="ip-gw" type="text" value="192.168.1.1" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btn-terapkan-ip" type="button" style="width:100%;">Terapkan IP</button>
+        </div>
       </div>
 
-      <div class="note" style="margin-top:12px;">
-        <strong>Auto-Sync IP:</strong> Saat <em>Terapkan IP</em> ditekan, dashboard mengirim perintah JSON <code>SET_IP</code> ke MQTT. ESP2 menyimpan ke NVS, meneruskan lewat UDP ke ESP1, lalu keduanya restart dengan IP baru.
+      <hr class="divider" />
+
+      <div class="section-head">
+        <strong>Pengaturan Wi-Fi ESP1 &amp; ESP2 (SET_WIFI)</strong>
+        <span class="topbar-sub">Password tidak disimpan di browser</span>
       </div>
-    </div>
+      <div class="form-grid">
+        <div>
+          <label for="wifi-ssid">SSID Wi-Fi</label>
+          <input id="wifi-ssid" type="text" placeholder="Nama Wi-Fi baru" autocomplete="off" />
+        </div>
+        <div>
+          <label for="wifi-pass">Password Wi-Fi</label>
+          <div class="pass-wrap">
+            <input id="wifi-pass" type="password" placeholder="Kosongkan jika open Wi-Fi" autocomplete="new-password" />
+            <button id="btn-toggle-pass" type="button" aria-label="Tampilkan password">Lihat</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btn-terapkan-wifi" type="button" class="primary" style="width:100%;">Terapkan Wi-Fi</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <strong>Log Diagnostik (Tanpa Password)</strong>
+        <button id="btn-clear-log" type="button">Bersihkan</button>
+      </div>
+      <pre id="diag-log" class="log-box"></pre>
+    </section>
   </div>
-</div>
 
-<details>
-  <summary>Log Pesan MQTT &amp; Lokal (Diagnostik)</summary>
-  <div id="log-box" class="log-box">Menunggu koneksi...</div>
-</details>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script>
-  const TOPIC_STATUS = "menaraair/status";
-  const TOPIC_CMD    = "menaraair/cmd";
+  <script>
+    const EMQX_URL = "wss://u8188131.ala.asia-southeast1.emqxsl.com:8084/mqtt";
+    const TOPIC_STATUS = "menaraair/status";
+    const TOPIC_CMD = "menaraair/cmd";
 
-  const DEFAULT_TINGGI_MENARA = 110.0;
-  const DEFAULT_JARAK_MIN_DASAR = 15.0;
-  const DEFAULT_JARAK_MAX_SENSOR = 25.0;
-  const DEFAULT_IP_ESP1 = "192.168.1.111";
-  const DEFAULT_IP_ESP2 = "192.168.1.222";
-  const DEFAULT_GATEWAY = "192.168.1.1";
-
-  let client = null;
-  let useLocalHttp = false;
-  let isSendingCmd = false;
-  let localRetryTick = 0;
-  let appState = {
-    mode: "AUTO",
-    pump: "OFF",
-    lcd: "ON",
-    buzzer: "OFF",
-    towerCm: DEFAULT_TINGGI_MENARA,
-    minCm: DEFAULT_JARAK_MIN_DASAR,
-    maxCm: DEFAULT_JARAK_MAX_SENSOR,
-    ipEsp1: DEFAULT_IP_ESP1,
-    ipEsp2: DEFAULT_IP_ESP2,
-    gateway: DEFAULT_GATEWAY
-  };
-
-  function addLog(text) {
-    const box = document.getElementById("log-box");
-    const t = new Date().toLocaleTimeString("id-ID");
-    box.innerHTML = `[${t}] ${text}<br>` + box.innerHTML.split("<br>").slice(0, 30).join("<br>");
-  }
-
-  function renderIPs() {
-    document.getElementById("hdr-ip1").textContent = appState.ipEsp1;
-    document.getElementById("hdr-ip2").textContent = appState.ipEsp2;
-    document.getElementById("inp-ip1").value = appState.ipEsp1;
-    document.getElementById("inp-ip2").value = appState.ipEsp2;
-    document.getElementById("inp-gw").value  = appState.gateway;
-  }
-
-  function syncPumpButtons() {
-    const isAuto = appState.mode === "AUTO";
-    document.getElementById("btn-on").disabled = isAuto;
-    document.getElementById("btn-off").disabled = isAuto;
-    const mBadge = document.getElementById("esp2-mode");
-    mBadge.textContent = isAuto ? "AUTO" : "MANUAL";
-    mBadge.className = "pill " + (isAuto ? "ok" : "warn");
-  }
-
-  function syncPumpBadge() {
-    const pBadge = document.getElementById("esp2-pump");
-    const isOn = appState.pump === "ON";
-    pBadge.textContent = isOn ? "HIDUP" : "MATI";
-    pBadge.className = "pill " + (isOn ? "ok" : "muted");
-  }
-
-  function isValidIP(v) {
-    return /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(v.trim());
-  }
-
-  function saveCustomIPs() {
-    const ip1 = document.getElementById("inp-ip1").value.trim();
-    const ip2 = document.getElementById("inp-ip2").value.trim();
-    const gw  = document.getElementById("inp-gw").value.trim();
-
-    if (!isValidIP(ip1) || !isValidIP(ip2) || !isValidIP(gw)) {
-      alert("Format IP tidak valid.");
-      return;
-    }
-
-    appState.ipEsp1 = ip1;
-    appState.ipEsp2 = ip2;
-    appState.gateway = gw;
-    localStorage.setItem("menara_air_ips", JSON.stringify({ ipEsp1: ip1, ipEsp2: ip2, gateway: gw }));
-    renderIPs();
-
-    const payload = JSON.stringify({ cmd: "SET_IP", esp1: ip1, esp2: ip2, gw: gw });
-    if (client && client.connected) {
-      client.publish(TOPIC_CMD, payload);
-      addLog(`TX ${TOPIC_CMD}: ${payload}`);
-      document.getElementById("ip-sync-note").textContent = "Terkirim ke ESP2 & ESP1 (restart...)";
-    } else {
-      document.getElementById("ip-sync-note").textContent = "Tersimpan lokal (MQTT belum terhubung)";
-    }
-  }
-
-  function renderLimitsUI(syncInputs = true) {
-    document.getElementById("disp-tower-cm").textContent = Number(appState.towerCm).toFixed(1);
-    if (syncInputs) {
-      document.getElementById("inp-tower-cm").value = Number(appState.towerCm).toFixed(1);
-      document.getElementById("inp-min-cm").value = Number(appState.minCm).toFixed(1);
-      document.getElementById("inp-max-cm").value = Number(appState.maxCm).toFixed(1);
-    }
-  }
-
-  function saveDistanceLimits() {
-    const towerVal = parseFloat(document.getElementById("inp-tower-cm").value);
-    const minVal = parseFloat(document.getElementById("inp-min-cm").value);
-    const maxVal = parseFloat(document.getElementById("inp-max-cm").value);
-
-    if (Number.isNaN(towerVal) || Number.isNaN(minVal) || Number.isNaN(maxVal) || towerVal <= 0 || minVal < 0 || maxVal < 0) {
-      alert("Masukkan angka dimensi/jarak (cm) yang valid.");
-      return;
-    }
-
-    appState.towerCm = towerVal;
-    appState.minCm = minVal;
-    appState.maxCm = maxVal;
-    localStorage.setItem("menara_air_cm_limits", JSON.stringify({
-      towerCm: towerVal,
-      minCm: minVal,
-      maxCm: maxVal
-    }));
-    renderLimitsUI(true);
-
-    if (useLocalHttp) {
-      const ts = Date.now();
-      Promise.all([
-        fetch(`http://${appState.ipEsp2}/set_tinggi?tinggi=${towerVal}&_=${ts}`, { cache: "no-store" }),
-        fetch(`http://${appState.ipEsp2}/set_min_dasar?min=${minVal}&_=${ts}`, { cache: "no-store" }),
-        fetch(`http://${appState.ipEsp2}/set_max_sensor?max=${maxVal}&_=${ts}`, { cache: "no-store" })
-      ]).then(() => {
-        document.getElementById("limit-sync-note").textContent = `Tersimpan lokal: ${towerVal}/${minVal}/${maxVal} cm`;
-        setTimeout(() => checkLocalESP2(false), 200);
-      }).catch(() => addLog("Gagal simpan batas lewat lokal"));
-      return;
-    }
-
-    if (client && client.connected) {
-      client.publish(TOPIC_CMD, `SET_TINGGI_CM:${towerVal}`);
-      client.publish(TOPIC_CMD, `SET_MIN_CM:${minVal}`);
-      client.publish(TOPIC_CMD, `SET_MAX_CM:${maxVal}`);
-      addLog(`TX ${TOPIC_CMD}: SET_TINGGI_CM:${towerVal}, SET_MIN_CM:${minVal}, SET_MAX_CM:${maxVal}`);
-      document.getElementById("limit-sync-note").textContent = `Terkirim MQTT: ${towerVal}/${minVal}/${maxVal} cm`;
-    } else {
-      document.getElementById("limit-sync-note").textContent = "Tersimpan lokal (belum terhubung)";
-    }
-  }
-
-  function loadSavedPrefs() {
-    try {
-      const lim = JSON.parse(localStorage.getItem("menara_air_cm_limits"));
-      if (lim) {
-        appState.towerCm = lim.towerCm || DEFAULT_TINGGI_MENARA;
-        appState.minCm = lim.minCm ?? DEFAULT_JARAK_MIN_DASAR;
-        appState.maxCm = lim.maxCm ?? DEFAULT_JARAK_MAX_SENSOR;
+    const state = {
+      mqttClient: null,
+      useLocalHttp: false,
+      lastStatusTs: 0,
+      lastPayloadTs: 0,
+      status: {
+        level: null,
+        distance: null,
+        raw_distance: null,
+        mode: "AUTO",
+        pump: "OFF",
+        buzzer: "OFF",
+        lcd: "ON",
+        esp1_seen: false,
+        esp1_age: null,
+        time: "--:--"
+      },
+      ips: {
+        esp1: "192.168.1.111",
+        esp2: "192.168.1.222",
+        gw: "192.168.1.1"
       }
-      const ips = JSON.parse(localStorage.getItem("menara_air_ips"));
-      if (ips) {
-        appState.ipEsp1 = ips.ipEsp1 || DEFAULT_IP_ESP1;
-        appState.ipEsp2 = ips.ipEsp2 || DEFAULT_IP_ESP2;
-        appState.gateway = ips.gateway || DEFAULT_GATEWAY;
-      }
-    } catch (e) {}
-    renderLimitsUI(true);
-    renderIPs();
-  }
+    };
 
-  function loadSavedCreds() {
-    try {
-      const saved = JSON.parse(localStorage.getItem("emqx_iot_creds"));
-      if (saved && saved.host && saved.port && saved.user && saved.pass) {
-        document.getElementById("inp-host").value = saved.host;
-        document.getElementById("inp-port").value = saved.port;
-        document.getElementById("inp-user").value = saved.user;
-        document.getElementById("inp-pass").value = saved.pass;
-        connectMQTT(saved.host, saved.port, saved.user, saved.pass);
-      }
-    } catch (e) {}
-  }
-
-  function handleLogin(e) {
-    e.preventDefault();
-    const host = document.getElementById("inp-host").value.trim();
-    const port = document.getElementById("inp-port").value.trim();
-    const user = document.getElementById("inp-user").value.trim();
-    const pass = document.getElementById("inp-pass").value;
-
-    document.getElementById("login-err").textContent = "Menyambungkan...";
-    localStorage.setItem("emqx_iot_creds", JSON.stringify({ host, port, user, pass }));
-    connectMQTT(host, port, user, pass);
-  }
-
-  function logoutMQTT() {
-    if (client) {
-      client.end(true);
-      client = null;
+    function logDiag(msg) {
+      const el = document.getElementById("diag-log");
+      const now = new Date().toTimeString().slice(0, 8);
+      el.textContent = `[${now}] ${msg}\n` + el.textContent;
     }
-    localStorage.removeItem("emqx_iot_creds");
-    document.getElementById("login-err").textContent = "";
-    document.getElementById("login-overlay").style.display = "flex";
-    setMqttBadge("TERPUTUS", "warn");
-  }
 
-  function setMqttBadge(text, cls) {
-    const el = document.getElementById("mqtt-status");
-    el.textContent = text;
-    el.className = "pill " + cls;
-  }
-
-  function connectMQTT(host, port, username, password) {
-    if (client) {
-      client.end(true);
-      client = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 3200);
     }
-    const url = `wss://${host}:${port}/mqtt`;
-    client = mqtt.connect(url, {
-      clientId: "WebDash-" + Math.random().toString(16).slice(2, 10),
-      username,
-      password,
-      reconnectPeriod: 3000,
-      connectTimeout: 8000
-    });
 
-    client.on("connect", () => {
-      document.getElementById("login-overlay").style.display = "none";
-      document.getElementById("login-err").textContent = "";
-      setMqttBadge("EMQX ONLINE", "ok");
-      client.subscribe(TOPIC_STATUS);
-      addLog("Terhubung ke EMQX Cloud");
-      checkLocalESP2(false);
-    });
+    function loadSavedConfig() {
+      try {
+        const savedIps = JSON.parse(localStorage.getItem("menara_air_ips") || "null");
+        if (savedIps?.esp1) state.ips = { ...state.ips, ...savedIps };
+      } catch (_) {}
 
-    client.on("message", (topic, message) => {
-      if (topic === TOPIC_STATUS) {
-        try {
-          const d = JSON.parse(message.toString());
-          updateUI(d);
-          addLog(`RX ${topic}: ${message.toString()}`);
-        } catch (e) {
-          addLog("JSON error: " + e.message);
+      try {
+        const savedDim = JSON.parse(localStorage.getItem("menara_air_cm_limits") || "null");
+        if (savedDim) {
+          if (savedDim.tinggi != null) document.getElementById("cfg-tinggi").value = savedDim.tinggi;
+          if (savedDim.min != null) document.getElementById("cfg-min").value = savedDim.min;
+          if (savedDim.max != null) document.getElementById("cfg-max").value = savedDim.max;
         }
+      } catch (_) {}
+
+      const tVal = Number(document.getElementById("cfg-tinggi").value) || 110;
+      document.getElementById("dim-summary").textContent = `Tinggi: ${tVal.toFixed(1)} cm`;
+
+      document.getElementById("ip-esp1").value = state.ips.esp1;
+      document.getElementById("ip-esp2").value = state.ips.esp2;
+      document.getElementById("ip-gw").value = state.ips.gw;
+      document.getElementById("wifi-ssid").value = localStorage.getItem("menara_air_last_ssid") || "";
+      syncIpLabels();
+    }
+
+    function syncIpLabels() {
+      document.getElementById("sub-ips").textContent = `ESP1: ${state.ips.esp1} · ESP2: ${state.ips.esp2}`;
+      document.getElementById("m-ip-esp2").textContent = state.ips.esp2;
+    }
+
+    function syncTopbarMobile() {
+      const jalurText = document.getElementById("badge-jalur").textContent.trim();
+      const mqttText = document.getElementById("badge-mqtt").textContent.trim();
+      const jamText = document.getElementById("badge-jam").textContent.replace(/^Jam ESP2:\s*/i, "").trim();
+
+      document.getElementById("m-badge-jalur").textContent = jalurText;
+      document.getElementById("m-badge-mqtt").textContent = mqttText;
+      document.getElementById("m-badge-jam").textContent = jamText;
+
+      const shortJalur = jalurText.toUpperCase().includes("LOKAL") ? "LOKAL" : "MQTT";
+      document.getElementById("m-menu-summary").textContent = `${shortJalur} · ${jamText}`;
+
+      const dot = document.getElementById("m-menu-dot");
+      dot.classList.remove("warn", "off");
+      if (mqttText.toUpperCase().includes("ONLINE")) {
+        // hijau
+      } else if (shortJalur === "LOKAL") {
+        dot.classList.add("warn");
+      } else {
+        dot.classList.add("off");
       }
-    });
-
-    client.on("error", (err) => {
-      setMqttBadge("ERROR", "danger");
-      document.getElementById("login-err").textContent = err.message || "Gagal konek";
-      addLog("Error MQTT: " + (err.message || err));
-    });
-
-    client.on("close", () => setMqttBadge("TERPUTUS", "warn"));
-  }
-
-  async function checkLocalESP2(manual = false) {
-    if (isSendingCmd && !manual) return;
-    const ctrl = new AbortController();
-    const timerId = setTimeout(() => ctrl.abort(), 1100);
-    try {
-      const res = await fetch(`http://${appState.ipEsp2}/status?_=${Date.now()}`, {
-        signal: ctrl.signal,
-        cache: "no-store"
-      });
-      clearTimeout(timerId);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const d = await res.json();
-      useLocalHttp = true;
-      localRetryTick = 0;
-      document.getElementById("route-badge").textContent = "JALUR: LOKAL (" + appState.ipEsp2 + ")";
-      document.getElementById("route-badge").className = "pill ok";
-      updateUI(d);
-      if (manual) addLog("Lokal ESP2 terjangkau!");
-    } catch (e) {
-      clearTimeout(timerId);
-      useLocalHttp = false;
-      document.getElementById("route-badge").textContent = "JALUR: MQTT";
-      document.getElementById("route-badge").className = "pill muted";
-      if (manual) addLog("Lokal tidak terjangkau / diblokir HTTPS; pakai MQTT.");
-    }
-  }
-
-  function sendCmd(cmd) {
-    if (cmd === "MODE_MANUAL") {
-      appState.mode = "MANUAL";
-      syncPumpButtons();
-    } else if (cmd === "MODE_AUTO") {
-      appState.mode = "AUTO";
-      syncPumpButtons();
-    } else if (cmd === "PUMP_ON" && appState.mode !== "AUTO") {
-      appState.pump = "ON";
-      syncPumpBadge();
-    } else if (cmd === "PUMP_OFF" && appState.mode !== "AUTO") {
-      appState.pump = "OFF";
-      syncPumpBadge();
-    } else if (cmd === "LCD_ON") {
-      appState.lcd = "ON";
-      document.getElementById("esp2-lcd").textContent = "HIDUP";
-    } else if (cmd === "LCD_OFF") {
-      appState.lcd = "OFF";
-      document.getElementById("esp2-lcd").textContent = "MATI";
-    } else if (cmd === "BUZ_ON") {
-      appState.buzzer = "ON";
-      document.getElementById("esp2-buzzer").textContent = "HIDUP";
-    } else if (cmd === "BUZ_OFF") {
-      appState.buzzer = "OFF";
-      document.getElementById("esp2-buzzer").textContent = "MATI";
     }
 
-    if (useLocalHttp) {
-      const mapUrl = {
-        MODE_AUTO: `http://${appState.ipEsp2}/set_mode?mode=AUTO`,
-        MODE_MANUAL: `http://${appState.ipEsp2}/set_mode?mode=MANUAL`,
-        PUMP_ON: `http://${appState.ipEsp2}/set_relay?status=ON`,
-        PUMP_OFF: `http://${appState.ipEsp2}/set_relay?status=OFF`,
-        LCD_ON: `http://${appState.ipEsp2}/lcd_control?status=ON`,
-        LCD_OFF: `http://${appState.ipEsp2}/lcd_control?status=OFF`,
-        BUZ_ON: `http://${appState.ipEsp2}/buzzer_control?status=ON`,
-        BUZ_OFF: `http://${appState.ipEsp2}/buzzer_control?status=OFF`
-      };
-      const url = mapUrl[cmd];
-      if (url) {
-        isSendingCmd = true;
-        addLog(`TX LOKAL: ${cmd}`);
-        fetch(`${url}&_=${Date.now()}`, { cache: "no-store" })
-          .then(() => {
-            isSendingCmd = false;
-            setTimeout(() => checkLocalESP2(true), 200);
-          })
-          .catch(() => {
-            isSendingCmd = false;
-            addLog("Gagal kirim lokal");
-          });
+    function updateUI(payload) {
+      if (!payload || typeof payload !== "object") return;
+      if (typeof payload.ts === "number" && state.lastPayloadTs && payload.ts < state.lastPayloadTs) {
         return;
       }
+      if (typeof payload.ts === "number") state.lastPayloadTs = payload.ts;
+
+      state.status = { ...state.status, ...payload };
+      state.lastStatusTs = Date.now();
+      const d = state.status;
+
+      const hasLevel = typeof d.level === "number" && Number.isFinite(d.level);
+      const lvl = hasLevel ? Math.max(0, Math.min(100, d.level)) : 0;
+
+      document.getElementById("esp2-state-pill").textContent = hasLevel ? "ONLINE" : "MENUNGGU";
+      document.getElementById("esp2-state-pill").className = "pill " + (hasLevel ? "ok" : "warn");
+
+      document.getElementById("esp2-level").textContent = hasLevel ? `${lvl}%` : "0%";
+      document.getElementById("tank-fill").style.height = `${lvl}%`;
+      document.getElementById("tank-fill").style.width = `${lvl}%`;
+
+      const distVal = typeof d.distance === "number" && Number.isFinite(d.distance) ? d.distance.toFixed(1) : "0.0";
+      document.getElementById("esp2-dist").textContent = `Jarak Terfilter: ${distVal} cm`;
+
+      const isPumpOn = String(d.pump).toUpperCase() === "ON";
+      const pumpEl = document.getElementById("esp2-pump");
+      pumpEl.textContent = isPumpOn ? "NYALA" : "MATI";
+      pumpEl.className = "pill " + (isPumpOn ? "ok" : "muted");
+
+      const mode = String(d.mode || "AUTO").toUpperCase();
+      const modeEl = document.getElementById("esp2-mode");
+      modeEl.textContent = mode;
+      modeEl.className = "pill " + (mode === "AUTO" ? "ok" : "warn");
+
+      const isManual = mode === "MANUAL";
+      document.getElementById("btn-pump-on").disabled = !isManual;
+      document.getElementById("btn-pump-off").disabled = !isManual;
+
+      document.getElementById("esp2-buz").textContent = String(d.buzzer).toUpperCase() === "ON" ? "HIDUP" : "MATI";
+      document.getElementById("esp2-lcd").textContent = String(d.lcd).toUpperCase() === "OFF" ? "MATI" : "HIDUP";
+
+      document.getElementById("esp1-seen").textContent = d.esp1_seen ? "TERHUBUNG" : "MENUNGGU";
+      const rawStr = typeof d.raw_distance === "number" ? `${d.raw_distance.toFixed(1)} cm` : "- cm";
+      const ageStr = typeof d.esp1_age === "number" ? `${d.esp1_age}s` : "-s";
+      document.getElementById("esp1-raw").textContent = `${rawStr} · ${ageStr}`;
+
+      const jam = d.time || "--:--";
+      document.getElementById("badge-jam").textContent = `Jam ESP2: ${jam}`;
+      syncTopbarMobile();
     }
 
-    if (!client || !client.connected) {
-      alert("Belum terhubung ke EMQX Cloud.");
-      return;
-    }
-    client.publish(TOPIC_CMD, cmd);
-    addLog(`TX ${TOPIC_CMD}: ${cmd}`);
-  }
+    // Hook untuk file EMQX WebSocket terpisah
+    window.updateMenaraAirStatus = (payload) => {
+      updateUI(payload);
+    };
 
-  function updateUI(d) {
-    appState.mode = d.mode || "AUTO";
-    appState.pump = d.pump || "OFF";
-    appState.lcd = d.lcd || "ON";
-    appState.buzzer = d.buzzer || "OFF";
+    async function sendCmd(obj, { includePasswordInLog = false } = {}) {
+      const payloadStr = JSON.stringify(obj);
+      const safeLog = includePasswordInLog ? "(payload wifi disamarkan)" : payloadStr;
+      window.dispatchEvent(new CustomEvent("menaraair:cmd", { detail: obj }));
 
-    if (typeof d.tinggi_menara === "number" && d.tinggi_menara > 0) appState.towerCm = d.tinggi_menara;
-    if (typeof d.min_cm === "number") appState.minCm = d.min_cm;
-    if (typeof d.max_cm === "number") appState.maxCm = d.max_cm;
-    if (d.ip_esp1) appState.ipEsp1 = d.ip_esp1;
-    if (d.ip_esp2) appState.ipEsp2 = d.ip_esp2;
-    if (d.gateway) appState.gateway = d.gateway;
-
-    renderLimitsUI(false);
-    renderIPs();
-
-    document.getElementById("esp2-conn").textContent = "DATA DITERIMA";
-    document.getElementById("esp2-conn").className = "pill ok";
-    document.getElementById("hdr-time").textContent = d.time || "--:--";
-    document.getElementById("esp2-level").textContent = (d.level ?? 0) + "%";
-    document.getElementById("tank-fill").style.height = (d.level ?? 0) + "%";
-    document.getElementById("esp2-dist").textContent = Number(d.distance ?? 0).toFixed(1) + " cm";
-
-    syncPumpBadge();
-    syncPumpButtons();
-
-    document.getElementById("esp2-buzzer").textContent = appState.buzzer === "ON" ? "HIDUP" : "MATI";
-    document.getElementById("esp2-lcd").textContent = appState.lcd === "ON" ? "HIDUP" : "MATI";
-    document.getElementById("esp1-raw").textContent = Number(d.raw_distance ?? 0).toFixed(2) + " cm";
-    document.getElementById("last-rx").textContent = new Date().toLocaleTimeString("id-ID");
-
-    const e1State = document.getElementById("esp1-state");
-    if (!d.esp1_seen) {
-      e1State.textContent = "BELUM ADA DATA";
-      e1State.className = "pill danger";
-      document.getElementById("esp1-age").textContent = "Menunggu paket";
-    } else if ((d.esp1_age ?? 0) <= 45) {
-      e1State.textContent = "SINKRON (" + d.esp1_age + "s)";
-      e1State.className = "pill ok";
-      document.getElementById("esp1-age").textContent = d.esp1_age + " detik lalu";
-    } else {
-      e1State.textContent = "TERLAMBAT (" + d.esp1_age + "s)";
-      e1State.className = "pill warn";
-      document.getElementById("esp1-age").textContent = d.esp1_age + " detik lalu";
-    }
-
-    document.getElementById("esp1-sleep").textContent = (appState.pump === "ON")
-      ? "Aktif (kirim tiap 5s)"
-      : "Standby / Loop (tiap 30s)";
-  }
-
-  loadSavedPrefs();
-  loadSavedCreds();
-  checkLocalESP2(false);
-
-  setInterval(() => {
-    if (useLocalHttp) {
-      checkLocalESP2(false);
-    } else {
-      localRetryTick++;
-      if (localRetryTick >= 7) {
-        localRetryTick = 0;
-        checkLocalESP2(false);
+      let sent = false;
+      if (state.useLocalHttp && location.protocol !== "https:") {
+        try {
+          const res = await fetch(`http://${state.ips.esp2}/cmd`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payloadStr
+          });
+          if (res.ok) {
+            sent = true;
+            logDiag(`HTTP CMD ${obj.cmd} -> OK ${safeLog}`);
+          }
+        } catch (_) {}
       }
+
+      if (state.mqttClient && state.mqttClient.connected) {
+        state.mqttClient.publish(TOPIC_CMD, payloadStr, { qos: 1 });
+        sent = true;
+        logDiag(`MQTT CMD ${obj.cmd} -> OK ${safeLog}`);
+      }
+
+      if (!sent) {
+        logDiag(`GAGAL kirim ${obj.cmd} (MQTT & Lokal tidak terhubung)`);
+        showToast("Gagal kirim perintah: koneksi terputus.");
+      } else {
+        showToast(`Perintah ${obj.cmd} dikirim.`);
+      }
+      return sent;
     }
-  }, 1500);
-</script>
+
+    async function checkLocalHttp() {
+      const badgeJalur = document.getElementById("badge-jalur");
+      if (location.protocol === "https:") {
+        state.useLocalHttp = false;
+        badgeJalur.textContent = "JALUR: MQTT";
+        badgeJalur.className = "pill";
+        syncTopbarMobile();
+        logDiag("HTTPS aktif: jalur HTTP lokal dilewati (pakai MQTT WSS).");
+        return;
+      }
+
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 1800);
+        const res = await fetch(`http://${state.ips.esp2}/status`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          state.useLocalHttp = true;
+          badgeJalur.textContent = "JALUR: LOKAL";
+          badgeJalur.className = "pill warn";
+          updateUI(data);
+          logDiag("Jalur lokal ESP2 aktif.");
+          return;
+        }
+      } catch (_) {}
+
+      state.useLocalHttp = false;
+      badgeJalur.textContent = "JALUR: MQTT";
+      badgeJalur.className = "pill";
+      syncTopbarMobile();
+    }
+
+    function getCredentials() {
+      try {
+        const raw = localStorage.getItem("emqx_iot_creds");
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      const username = prompt("Username EMQX Cloud:", "keysadjo");
+      if (!username) return null;
+      const password = prompt("Password EMQX Cloud:");
+      if (password == null) return null;
+      const creds = { username: username.trim(), password };
+      localStorage.setItem("emqx_iot_creds", JSON.stringify(creds));
+      return creds;
+    }
+
+    function connectMQTT() {
+      const creds = getCredentials();
+      if (!creds) return;
+
+      if (state.mqttClient) {
+        try { state.mqttClient.end(true); } catch (_) {}
+      }
+
+      const client = mqtt.connect(EMQX_URL, {
+        clientId: "WebDash-" + Math.random().toString(16).slice(2, 8),
+        username: creds.username,
+        password: creds.password,
+        clean: true,
+        reconnectPeriod: 4000
+      });
+
+      state.mqttClient = client;
+      const badgeMqtt = document.getElementById("badge-mqtt");
+
+      client.on("connect", () => {
+        badgeMqtt.textContent = "EMQX ONLINE";
+        badgeMqtt.className = "pill ok";
+        client.subscribe(TOPIC_STATUS, { qos: 1 });
+        logDiag("EMQX terhubung.");
+        syncTopbarMobile();
+      });
+
+      client.on("reconnect", () => {
+        badgeMqtt.textContent = "EMQX RECONNECT";
+        badgeMqtt.className = "pill warn";
+        syncTopbarMobile();
+      });
+
+      client.on("offline", () => {
+        badgeMqtt.textContent = "EMQX OFFLINE";
+        badgeMqtt.className = "pill err";
+        syncTopbarMobile();
+      });
+
+      client.on("message", (topic, message) => {
+        if (topic !== TOPIC_STATUS) return;
+        const raw = message.toString();
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          window.updateMenaraAirStatus(parsed);
+        } catch (err) {
+          logDiag("Payload status bukan JSON valid.");
+        }
+      });
+    }
+
+    // Dropdown mobile
+    const menuBtn = document.getElementById("btn-menu-mobile");
+    const menuDropdown = document.getElementById("menu-dropdown-mobile");
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = menuDropdown.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => {
+      if (!menuDropdown.contains(e.target) && !menuBtn.contains(e.target)) {
+        menuDropdown.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    // Kontrol utama
+    document.getElementById("btn-mode").addEventListener("click", () => {
+      const next = state.status.mode === "AUTO" ? "MODE_MANUAL" : "MODE_AUTO";
+      sendCmd({ cmd: next });
+    });
+    document.getElementById("btn-pump-on").addEventListener("click", () => {
+      if (state.status.mode !== "MANUAL") {
+        showToast("Ubah ke mode MANUAL dulu.");
+        return;
+      }
+      sendCmd({ cmd: "PUMP_ON" });
+    });
+    document.getElementById("btn-pump-off").addEventListener("click", () => {
+      if (state.status.mode !== "MANUAL") {
+        showToast("Ubah ke mode MANUAL dulu.");
+        return;
+      }
+      sendCmd({ cmd: "PUMP_OFF" });
+    });
+    document.getElementById("btn-lcd").addEventListener("click", () => {
+      const next = String(state.status.lcd).toUpperCase() === "OFF" ? "LCD_ON" : "LCD_OFF";
+      sendCmd({ cmd: next });
+    });
+    document.getElementById("btn-buz").addEventListener("click", () => {
+      const next = String(state.status.buzzer).toUpperCase() === "ON" ? "BUZ_OFF" : "BUZ_ON";
+      sendCmd({ cmd: next });
+    });
+
+    // Dimensi, IP, Wi-Fi
+    document.getElementById("btn-simpan-cfg").addEventListener("click", () => {
+      const tinggi = Number(document.getElementById("cfg-tinggi").value);
+      const min = Number(document.getElementById("cfg-min").value);
+      const max = Number(document.getElementById("cfg-max").value);
+      localStorage.setItem("menara_air_cm_limits", JSON.stringify({ tinggi, min, max }));
+      document.getElementById("dim-summary").textContent = `Tinggi: ${tinggi.toFixed(1)} cm`;
+      sendCmd({ cmd: "SET_DIM", tinggi, min_dasar: min, max_sensor: max });
+    });
+
+    document.getElementById("btn-terapkan-ip").addEventListener("click", () => {
+      state.ips = {
+        esp1: document.getElementById("ip-esp1").value.trim() || state.ips.esp1,
+        esp2: document.getElementById("ip-esp2").value.trim() || state.ips.esp2,
+        gw: document.getElementById("ip-gw").value.trim() || state.ips.gw
+      };
+      localStorage.setItem("menara_air_ips", JSON.stringify(state.ips));
+      syncIpLabels();
+      sendCmd({ cmd: "SET_IP", target: "ALL", ...state.ips });
+    });
+
+    document.getElementById("btn-toggle-pass").addEventListener("click", () => {
+      const inp = document.getElementById("wifi-pass");
+      const isPass = inp.type === "password";
+      inp.type = isPass ? "text" : "password";
+      document.getElementById("btn-toggle-pass").textContent = isPass ? "Sembunyi" : "Lihat";
+    });
+
+    document.getElementById("btn-terapkan-wifi").addEventListener("click", () => {
+      const ssid = document.getElementById("wifi-ssid").value.trim();
+      const password = document.getElementById("wifi-pass").value;
+      if (!ssid) {
+        showToast("SSID Wi-Fi tidak boleh kosong.");
+        return;
+      }
+      localStorage.setItem("menara_air_last_ssid", ssid);
+      sendCmd({ cmd: "SET_WIFI", target: "ALL", ssid, password }, { includePasswordInLog: true });
+      document.getElementById("wifi-pass").value = "";
+    });
+
+    document.getElementById("btn-cek-lokal").addEventListener("click", checkLocalHttp);
+    document.getElementById("m-btn-cek-lokal").addEventListener("click", () => {
+      menuDropdown.classList.remove("open");
+      checkLocalHttp();
+    });
+
+    document.getElementById("btn-ganti-akun").addEventListener("click", () => {
+      localStorage.removeItem("emqx_iot_creds");
+      connectMQTT();
+    });
+    document.getElementById("m-btn-ganti-akun").addEventListener("click", () => {
+      menuDropdown.classList.remove("open");
+      localStorage.removeItem("emqx_iot_creds");
+      connectMQTT();
+    });
+
+    document.getElementById("btn-clear-log").addEventListener("click", () => {
+      document.getElementById("diag-log").textContent = "";
+    });
+
+    loadSavedConfig();
+    updateUI(state.status);
+    checkLocalHttp();
+    connectMQTT();
+  </script>
 </body>
 </html>
