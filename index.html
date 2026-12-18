@@ -417,6 +417,7 @@
   let client = null;
   let useLocalHttp = false;
   let isSendingCmd = false;
+  let localRetryTick = 0;
   let appState = {
     mode: "AUTO",
     pump: "OFF",
@@ -624,6 +625,7 @@
       setMqttBadge("EMQX ONLINE", "ok");
       client.subscribe(TOPIC_STATUS);
       addLog("Terhubung ke EMQX Cloud");
+      checkLocalESP2(false);
     });
 
     client.on("message", (topic, message) => {
@@ -650,7 +652,7 @@
   async function checkLocalESP2(manual = false) {
     if (isSendingCmd && !manual) return;
     const ctrl = new AbortController();
-    const timerId = setTimeout(() => ctrl.abort(), 1500);
+    const timerId = setTimeout(() => ctrl.abort(), 1100);
     try {
       const res = await fetch(`http://${appState.ipEsp2}/status?_=${Date.now()}`, {
         signal: ctrl.signal,
@@ -660,6 +662,7 @@
       if (!res.ok) throw new Error("HTTP " + res.status);
       const d = await res.json();
       useLocalHttp = true;
+      localRetryTick = 0;
       document.getElementById("route-badge").textContent = "JALUR: LOKAL (" + appState.ipEsp2 + ")";
       document.getElementById("route-badge").className = "pill ok";
       updateUI(d);
@@ -790,7 +793,18 @@
   loadSavedPrefs();
   loadSavedCreds();
   checkLocalESP2(false);
-  setInterval(() => { if (useLocalHttp) checkLocalESP2(false); }, 1500);
+
+  setInterval(() => {
+    if (useLocalHttp) {
+      checkLocalESP2(false);
+    } else {
+      localRetryTick++;
+      if (localRetryTick >= 7) {
+        localRetryTick = 0;
+        checkLocalESP2(false);
+      }
+    }
+  }, 1500);
 </script>
 </body>
 </html>
