@@ -416,6 +416,7 @@
 
   let client = null;
   let useLocalHttp = false;
+  let isSendingCmd = false;
   let appState = {
     mode: "AUTO",
     pump: "OFF",
@@ -441,6 +442,22 @@
     document.getElementById("inp-ip1").value = appState.ipEsp1;
     document.getElementById("inp-ip2").value = appState.ipEsp2;
     document.getElementById("inp-gw").value  = appState.gateway;
+  }
+
+  function syncPumpButtons() {
+    const isAuto = appState.mode === "AUTO";
+    document.getElementById("btn-on").disabled = isAuto;
+    document.getElementById("btn-off").disabled = isAuto;
+    const mBadge = document.getElementById("esp2-mode");
+    mBadge.textContent = isAuto ? "AUTO" : "MANUAL";
+    mBadge.className = "pill " + (isAuto ? "ok" : "warn");
+  }
+
+  function syncPumpBadge() {
+    const pBadge = document.getElementById("esp2-pump");
+    const isOn = appState.pump === "ON";
+    pBadge.textContent = isOn ? "HIDUP" : "MATI";
+    pBadge.className = "pill " + (isOn ? "ok" : "muted");
   }
 
   function isValidIP(v) {
@@ -503,13 +520,14 @@
     renderLimitsUI(true);
 
     if (useLocalHttp) {
+      const ts = Date.now();
       Promise.all([
-        fetch(`http://${appState.ipEsp2}/set_tinggi?tinggi=${towerVal}`),
-        fetch(`http://${appState.ipEsp2}/set_min_dasar?min=${minVal}`),
-        fetch(`http://${appState.ipEsp2}/set_max_sensor?max=${maxVal}`)
+        fetch(`http://${appState.ipEsp2}/set_tinggi?tinggi=${towerVal}&_=${ts}`, { cache: "no-store" }),
+        fetch(`http://${appState.ipEsp2}/set_min_dasar?min=${minVal}&_=${ts}`, { cache: "no-store" }),
+        fetch(`http://${appState.ipEsp2}/set_max_sensor?max=${maxVal}&_=${ts}`, { cache: "no-store" })
       ]).then(() => {
         document.getElementById("limit-sync-note").textContent = `Tersimpan lokal: ${towerVal}/${minVal}/${maxVal} cm`;
-        setTimeout(() => checkLocalESP2(false), 300);
+        setTimeout(() => checkLocalESP2(false), 200);
       }).catch(() => addLog("Gagal simpan batas lewat lokal"));
       return;
     }
@@ -630,10 +648,14 @@
   }
 
   async function checkLocalESP2(manual = false) {
+    if (isSendingCmd && !manual) return;
     const ctrl = new AbortController();
     const timerId = setTimeout(() => ctrl.abort(), 1500);
     try {
-      const res = await fetch(`http://${appState.ipEsp2}/status`, { signal: ctrl.signal, cache: "no-store" });
+      const res = await fetch(`http://${appState.ipEsp2}/status?_=${Date.now()}`, {
+        signal: ctrl.signal,
+        cache: "no-store"
+      });
       clearTimeout(timerId);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const d = await res.json();
@@ -652,22 +674,56 @@
   }
 
   function sendCmd(cmd) {
-    if (useLocalHttp) {
-      let url = null;
-      if (cmd === "MODE_AUTO") url = `http://${appState.ipEsp2}/set_mode?mode=AUTO`;
-      else if (cmd === "MODE_MANUAL") url = `http://${appState.ipEsp2}/set_mode?mode=MANUAL`;
-      else if (cmd === "PUMP_ON") url = `http://${appState.ipEsp2}/set_relay?status=ON`;
-      else if (cmd === "PUMP_OFF") url = `http://${appState.ipEsp2}/set_relay?status=OFF`;
-      else if (cmd === "LCD_ON") url = `http://${appState.ipEsp2}/lcd_control?status=ON`;
-      else if (cmd === "LCD_OFF") url = `http://${appState.ipEsp2}/lcd_control?status=OFF`;
-      else if (cmd === "BUZ_ON") url = `http://${appState.ipEsp2}/buzzer_control?status=ON`;
-      else if (cmd === "BUZ_OFF") url = `http://${appState.ipEsp2}/buzzer_control?status=OFF`;
+    if (cmd === "MODE_MANUAL") {
+      appState.mode = "MANUAL";
+      syncPumpButtons();
+    } else if (cmd === "MODE_AUTO") {
+      appState.mode = "AUTO";
+      syncPumpButtons();
+    } else if (cmd === "PUMP_ON" && appState.mode !== "AUTO") {
+      appState.pump = "ON";
+      syncPumpBadge();
+    } else if (cmd === "PUMP_OFF" && appState.mode !== "AUTO") {
+      appState.pump = "OFF";
+      syncPumpBadge();
+    } else if (cmd === "LCD_ON") {
+      appState.lcd = "ON";
+      document.getElementById("esp2-lcd").textContent = "HIDUP";
+    } else if (cmd === "LCD_OFF") {
+      appState.lcd = "OFF";
+      document.getElementById("esp2-lcd").textContent = "MATI";
+    } else if (cmd === "BUZ_ON") {
+      appState.buzzer = "ON";
+      document.getElementById("esp2-buzzer").textContent = "HIDUP";
+    } else if (cmd === "BUZ_OFF") {
+      appState.buzzer = "OFF";
+      document.getElementById("esp2-buzzer").textContent = "MATI";
+    }
 
+    if (useLocalHttp) {
+      const mapUrl = {
+        MODE_AUTO: `http://${appState.ipEsp2}/set_mode?mode=AUTO`,
+        MODE_MANUAL: `http://${appState.ipEsp2}/set_mode?mode=MANUAL`,
+        PUMP_ON: `http://${appState.ipEsp2}/set_relay?status=ON`,
+        PUMP_OFF: `http://${appState.ipEsp2}/set_relay?status=OFF`,
+        LCD_ON: `http://${appState.ipEsp2}/lcd_control?status=ON`,
+        LCD_OFF: `http://${appState.ipEsp2}/lcd_control?status=OFF`,
+        BUZ_ON: `http://${appState.ipEsp2}/buzzer_control?status=ON`,
+        BUZ_OFF: `http://${appState.ipEsp2}/buzzer_control?status=OFF`
+      };
+      const url = mapUrl[cmd];
       if (url) {
+        isSendingCmd = true;
         addLog(`TX LOKAL: ${cmd}`);
-        fetch(url)
-          .then(() => setTimeout(() => checkLocalESP2(false), 250))
-          .catch(() => addLog("Gagal kirim lokal"));
+        fetch(`${url}&_=${Date.now()}`, { cache: "no-store" })
+          .then(() => {
+            isSendingCmd = false;
+            setTimeout(() => checkLocalESP2(true), 200);
+          })
+          .catch(() => {
+            isSendingCmd = false;
+            addLog("Gagal kirim lokal");
+          });
         return;
       }
     }
@@ -703,16 +759,9 @@
     document.getElementById("tank-fill").style.height = (d.level ?? 0) + "%";
     document.getElementById("esp2-dist").textContent = Number(d.distance ?? 0).toFixed(1) + " cm";
 
-    const pBadge = document.getElementById("esp2-pump");
-    pBadge.textContent = appState.pump === "ON" ? "HIDUP" : "MATI";
-    pBadge.className = "pill " + (appState.pump === "ON" ? "ok" : "muted");
+    syncPumpBadge();
+    syncPumpButtons();
 
-    const mBadge = document.getElementById("esp2-mode");
-    mBadge.textContent = appState.mode === "AUTO" ? "AUTO" : "MANUAL";
-    mBadge.className = "pill " + (appState.mode === "AUTO" ? "ok" : "warn");
-
-    document.getElementById("btn-on").disabled = appState.mode === "AUTO";
-    document.getElementById("btn-off").disabled = appState.mode === "AUTO";
     document.getElementById("esp2-buzzer").textContent = appState.buzzer === "ON" ? "HIDUP" : "MATI";
     document.getElementById("esp2-lcd").textContent = appState.lcd === "ON" ? "HIDUP" : "MATI";
     document.getElementById("esp1-raw").textContent = Number(d.raw_distance ?? 0).toFixed(2) + " cm";
@@ -741,7 +790,7 @@
   loadSavedPrefs();
   loadSavedCreds();
   checkLocalESP2(false);
-  setInterval(() => { if (useLocalHttp) checkLocalESP2(false); }, 2000);
+  setInterval(() => { if (useLocalHttp) checkLocalESP2(false); }, 1500);
 </script>
 </body>
 </html>
