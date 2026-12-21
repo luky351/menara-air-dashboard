@@ -307,7 +307,7 @@
       <div class="metrics" style="margin-top:14px;">
         <div class="metric"><span>Jalur Komunikasi</span><strong>HTTP Lokal &rarr; ESP2</strong></div>
         <div class="metric"><span>Sinkron Wi-Fi</span><strong>UDP 12345 + EEPROM</strong></div>
-        <div class="metric"><span>Ping Langsung ESP3</span><strong id="esp3-direct-status">Belum aktif</strong></div>
+        <div class="metric"><span>Ping Langsung ESP3</span><strong id="esp3-direct-status">Via ESP2 / LAN</strong></div>
         <div class="metric"><span>Fallback AP</span><strong>ESP3-Setup</strong></div>
       </div>
       <div class="note" style="margin-top:12px;">
@@ -380,10 +380,8 @@
     extraNodes: []
   };
 
-  const MQTT_URLS = [
-    "wss://u8188131.ala.asia-southeast1.emqxsl.com:8084/mqtt",
-    "wss://u8188131.ala.asia-southeast1.emqxsl.com/mqtt"
-  ];
+  // Dikunci ke 1 URL WSS EMQX yang valid agar tidak bolak-balik reconnect
+  const MQTT_WSS_URL = "wss://u8188131.ala.asia-southeast1.emqxsl.com:8084/mqtt";
   const MQTT_CDNS = [
     "https://unpkg.com/mqtt/dist/mqtt.min.js",
     "https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js",
@@ -392,8 +390,10 @@
   const MQTT_OPTS = {
     username: "keysadjo",
     password: "keysadjo",
-    reconnectPeriod: 5000,
-    connectTimeout: 8000,
+    keepalive: 30,
+    reconnectPeriod: 6000,
+    connectTimeout: 10000,
+    clean: true,
     clientId: "dash-" + Math.random().toString(16).slice(2, 8)
   };
   const TOPIC_STATUS = "menaraair/status";
@@ -402,8 +402,8 @@
   let config = loadConfig();
   let appState = { mode: "AUTO", pump: "OFF", buzzer: "OFF" };
   let lastHttpOkMs = 0;
+  let lastMqttMsgMs = 0;
   let mqttClient = null;
-  let mqttUrlIdx = 0;
 
   function logMsg(text) {
     const box = document.getElementById("log-box");
@@ -494,7 +494,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        if (res.ok) return logMsg(`SET_WIFI terkirim ke ESP2 (${newSsid})`);
+        if (res.ok) return logMsg(`SET_WIFI terkirim via HTTP ke ESP2 (${newSsid})`);
       } catch (e) { logMsg(`HTTP SET_WIFI gagal: ${e.message}`); }
     }
     if (mqttClient && mqttClient.connected) {
@@ -545,6 +545,41 @@
     });
   }
 
+  function updateGlobalBadges() {
+    const globalBadge = document.getElementById("global-status");
+    const mqttBadge = document.getElementById("mqtt-status");
+    const esp2Badge = document.getElementById("esp2-conn");
+    const now = Date.now();
+    const httpFresh = (now - lastHttpOkMs < 10000);
+    const mqttFresh = (now - lastMqttMsgMs < 20000);
+    const mqttConnected = Boolean(mqttClient && mqttClient.connected);
+
+    if (mqttConnected) {
+      mqttBadge.textContent = "MQTT: OK";
+      mqttBadge.className = "pill ok";
+    } else {
+      mqttBadge.textContent = "MQTT: WAIT";
+      mqttBadge.className = "pill warn";
+    }
+
+    if (httpFresh) {
+      globalBadge.textContent = "LOKAL AKTIF";
+      globalBadge.className = "pill ok";
+      esp2Badge.textContent = "HTTP 200";
+      esp2Badge.className = "pill ok";
+    } else if (mqttConnected || mqttFresh) {
+      globalBadge.textContent = "MQTT AKTIF";
+      globalBadge.className = "pill ok";
+      if (location.protocol === "https:") {
+        esp2Badge.textContent = "HTTPS MODE";
+        esp2Badge.className = "pill warn";
+      }
+    } else {
+      globalBadge.textContent = "MENYAMBUNG";
+      globalBadge.className = "pill warn";
+    }
+  }
+
   async function fetchWithTimeout(url, timeoutMs = 2200) {
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), timeoutMs);
@@ -584,8 +619,8 @@
     mBadge.textContent = "Mode: " + mode;
     mBadge.className = "pill " + (mode === "AUTO" ? "ok" : "warn");
 
-    document.getElementById("btn-on").disabled = (mode !== "MANUAL");
-    document.getElementById("btn-off").disabled = (mode !== "MANUAL");
+    document.getElementById("btn-on").disabled = false;
+    document.getElementById("btn-off").disabled = false;
     document.getElementById("esp1-raw-via-esp2").textContent = rawDist.toFixed(2) + " cm";
 
     const e1State = document.getElementById("esp1-state");
@@ -599,9 +634,13 @@
       e1State.textContent = `STALE (${esp1Age}s)`; e1State.className = "pill warn";
       document.getElementById("esp1-age").textContent = esp1Age + " detik lalu";
     }
+    updateGlobalBadges();
   }
 
   async function sendCmd(cmd) {
+    if ((cmd === "PUMP_ON" || cmd === "PUMP_OFF") && appState.mode !== "MANUAL") {
+      logMsg(`Peringatan: ESP2 masih ${appState.mode}. Ubah ke Mode MANUAL dulu jika relay tidak merespons.`);
+    }
     const payload = { cmd };
     if (location.protocol !== "https:") {
       try {
@@ -613,32 +652,24 @@
     }
     if (mqttClient && mqttClient.connected) {
       mqttClient.publish(TOPIC_CMD, JSON.stringify(payload), { qos: 1 });
-      logMsg(`CMD ${cmd} -> MQTT`);
+      logMsg(`CMD ${cmd} dikirim via MQTT`);
     } else {
-      logMsg(`CMD ${cmd} gagal (HTTP diblokir HTTPS & MQTT OFF)`);
+      logMsg(`CMD ${cmd} gagal: MQTT belum terhubung.`);
     }
   }
   function setMode(m) { sendCmd(m === "MANUAL" ? "MODE_MANUAL" : "MODE_AUTO"); }
 
   async function pollEsp2() {
-    const badge = document.getElementById("esp2-conn");
-    const globalBadge = document.getElementById("global-status");
     if (location.protocol === "https:") {
-      badge.textContent = "HTTPS MODE"; badge.className = "pill warn";
-      if (Date.now() - lastHttpOkMs > 8000) {
-        globalBadge.textContent = "MQTT / CLOUD"; globalBadge.className = "pill warn";
-      }
+      updateGlobalBadges();
       return;
     }
     try {
       const d = await fetchWithTimeout("http://" + config.ipEsp2 + "/status", 2200);
       lastHttpOkMs = Date.now();
-      badge.textContent = "HTTP 200"; badge.className = "pill ok";
-      globalBadge.textContent = "SISTEM AKTIF"; globalBadge.className = "pill ok";
       applyStatusPayload(d, "Lokal HTTP");
     } catch (e) {
-      badge.textContent = "OFFLINE"; badge.className = "pill danger";
-      globalBadge.textContent = "ESP2 OFFLINE"; globalBadge.className = "pill danger";
+      updateGlobalBadges();
     }
   }
 
@@ -659,54 +690,52 @@
   }
 
   function loadMqttScript(idx = 0) {
-    if (window.mqtt) return connectMqttLoop();
+    if (window.mqtt) return connectMqtt();
     if (idx >= MQTT_CDNS.length) {
-      logMsg("Gagal memuat library mqtt.js dari semua CDN.");
+      logMsg("Gagal memuat mqtt.js dari semua CDN.");
       return;
     }
     const s = document.createElement("script");
     s.src = MQTT_CDNS[idx];
-    s.onload = () => { logMsg("mqtt.js termuat: " + MQTT_CDNS[idx]); connectMqttLoop(); };
+    s.onload = () => { logMsg("mqtt.js termuat: " + MQTT_CDNS[idx]); connectMqtt(); };
     s.onerror = () => { logMsg("CDN gagal: " + MQTT_CDNS[idx]); loadMqttScript(idx + 1); };
     document.body.appendChild(s);
   }
 
-  function connectMqttLoop() {
-    const badge = document.getElementById("mqtt-status");
-    const url = MQTT_URLS[mqttUrlIdx % MQTT_URLS.length];
-    logMsg("Menghubungkan MQTT WSS: " + url);
-    if (mqttClient) { try { mqttClient.end(true); } catch (e) {} }
-    mqttClient = mqtt.connect(url, MQTT_OPTS);
+  function connectMqtt() {
+    logMsg("Menghubungkan MQTT WSS: " + MQTT_WSS_URL);
+    mqttClient = mqtt.connect(MQTT_WSS_URL, MQTT_OPTS);
 
     mqttClient.on("connect", () => {
-      badge.textContent = "MQTT: OK"; badge.className = "pill ok";
       mqttClient.subscribe(TOPIC_STATUS, { qos: 1 });
       logMsg("MQTT WSS terhubung ke EMQX.");
+      updateGlobalBadges();
+    });
+    mqttClient.on("reconnect", () => {
+      updateGlobalBadges();
     });
     mqttClient.on("error", (err) => {
-      badge.textContent = "MQTT: ERR"; badge.className = "pill danger";
       logMsg("MQTT error: " + (err && err.message ? err.message : err));
-      mqttUrlIdx++;
+      updateGlobalBadges();
     });
     mqttClient.on("offline", () => {
-      badge.textContent = "MQTT: OFF"; badge.className = "pill muted";
+      updateGlobalBadges();
     });
     mqttClient.on("message", (topic, msg) => {
       if (topic !== TOPIC_STATUS) return;
+      lastMqttMsgMs = Date.now();
       if (location.protocol !== "https:" && Date.now() - lastHttpOkMs < 5000) return;
       try {
         const d = JSON.parse(msg.toString());
-        document.getElementById("global-status").textContent = "MQTT AKTIF";
-        document.getElementById("global-status").className = "pill ok";
         applyStatusPayload(d, "MQTT WSS");
       } catch (e) {}
     });
   }
 
-  function pollAll() { pollEsp2(); pollExtraNodes(); }
+  function pollAll() { pollEsp2(); pollExtraNodes(); updateGlobalBadges(); }
 
   applyConfigToUI();
-  logMsg("Protocol: " + location.protocol + " (HTTPS memblokir HTTP lokal)");
+  logMsg("Protocol: " + location.protocol);
   loadMqttScript(0);
   pollAll();
   setInterval(pollAll, 3000);
