@@ -75,7 +75,7 @@
       <div class="card-header">
         <div>
           <h2>ESP2 &bull; Kontrol Pompa &amp; Toren</h2>
-          <div class="sub-ip" id="lbl-ip-esp2">192.168.1.220</div>
+          <div class="sub-ip" id="lbl-ip-esp2">192.168.1.222</div>
         </div>
         <span id="esp2-conn" class="pill warn">MENYAMBUNG</span>
       </div>
@@ -101,7 +101,7 @@
       <button class="on" onclick="sendCmd('PUMP_ON')">Pompa ON</button>
       <button class="off" onclick="sendCmd('PUMP_OFF')">Pompa OFF</button>
       <button id="btn-buz" class="off" onclick="toggleBuzzer()">Buzzer OFF</button>
-      <a id="link-esp2-web" class="btn sec" href="http://192.168.1.220/status" target="_blank">JSON ESP2</a>
+      <a id="link-esp2-web" class="btn sec" href="http://192.168.1.222/status" target="_blank">JSON ESP2</a>
     </div>
   </div>
 
@@ -197,7 +197,7 @@
 
 <script>
   const DEFAULT_CFG = {
-    ipEsp2: "192.168.1.220",
+    ipEsp2: "192.168.1.222",
     ipEsp1: "192.168.1.111",
     ipEsp3: "192.168.1.118",
     wifiSsid: "IOT",
@@ -251,7 +251,7 @@
     document.getElementById("link-esp2-web").href = `http://${config.ipEsp2}/status`;
     document.getElementById("link-esp1-web").href = `http://${config.ipEsp1}/data`;
     document.getElementById("link-esp3-web").href = `http://${config.ipEsp3}/`;
-    syncCalInputs();
+    syncCalInputs(true);
   }
 
   function syncCalInputs(force = false) {
@@ -280,7 +280,6 @@
   function resetCalibrationDefault() {
     config.cal = { tankHeight: 110, emptyBase: 5, fullDist: 25 };
     persistConfig();
-    syncCalInputs(true);
     saveCalibration(true);
   }
 
