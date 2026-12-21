@@ -65,6 +65,7 @@
     <span id="global-status" class="pill warn">MEMUAT...</span>
     <span id="mqtt-status" class="pill warn">MQTT: WAIT</span>
     <span id="mqtt-age" class="pill muted">Data: -</span>
+    <span class="pill muted">Seq: <strong id="hdr-seq">-</strong></span>
     <span class="pill muted">Jam ESP2: <strong id="hdr-time">--:--</strong></span>
     <button class="sec" style="flex:0 0 auto;padding:7px 12px;min-width:auto;" onclick="pollAll()">Refresh</button>
   </div>
@@ -219,7 +220,7 @@
   const TOPIC_CMD    = "menaraair/cmd";
 
   let config = loadConfig();
-  let appState = { mode: "AUTO", pump: "OFF", buzzer: "OFF" };
+  let appState = { mode: "AUTO", pump: "OFF", buzzer: "OFF", seq: 0 };
   let lastHttpOkMs = 0, lastMqttMsgMs = 0, mqttClient = null;
 
   function logMsg(t) {
@@ -339,13 +340,14 @@
 
   function applyStatusPayload(d, src) {
     if (!d || typeof d !== "object") return;
-    const level = Number(d.level ?? d.pct ?? 0);
-    const dist  = Number(d.distance ?? 0);
-    const raw   = Number(d.raw_distance ?? dist);
+    const seq    = Number(d.seq ?? 0);
+    const level  = Number(d.level ?? d.pct ?? 0);
+    const dist   = Number(d.distance ?? 0);
+    const raw    = Number(d.raw_distance ?? dist);
     const pumpOn = Boolean(d.pump_on ?? (d.pump === "ON"));
     const mode   = String(d.mode ?? "AUTO");
     const buzOn  = Boolean(d.buzzer_on ?? (d.buzzer === "ON"));
-    appState = { mode, pump: pumpOn ? "ON" : "OFF", buzzer: buzOn ? "ON" : "OFF" };
+    appState = { mode, pump: pumpOn ? "ON" : "OFF", buzzer: buzOn ? "ON" : "OFF", seq };
 
     if (d.tank_height !== undefined && d.empty_base !== undefined && d.full_dist !== undefined) {
       config.cal = { tankHeight: Number(d.tank_height), emptyBase: Number(d.empty_base), fullDist: Number(d.full_dist) };
@@ -354,6 +356,7 @@
     }
 
     document.getElementById("sub-source").textContent = `Sumber: ${src} • ESP1 • ESP2 • ESP3`;
+    document.getElementById("hdr-seq").textContent = seq || "-";
     document.getElementById("hdr-time").textContent = d.time || "--:--";
     document.getElementById("esp2-level").textContent = level + "%";
     document.getElementById("tank-fill").style.height = Math.max(0, Math.min(100, level)) + "%";
