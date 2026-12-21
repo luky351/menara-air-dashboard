@@ -13,44 +13,44 @@
       --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
-    header { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 20px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-    .brand h1 { font-size: 1.3rem; color: var(--primary); }
-    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 14px; min-height: 100vh; }
+    header { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.25rem; color: var(--primary); }
+    .brand p { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
     .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .pill { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
     .pill.ok { background: rgba(34,197,94,.16); color: #4ade80; border-color: #22c55e; }
     .pill.warn { background: rgba(245,158,11,.16); color: #fbbf24; border-color: #f59e0b; }
     .pill.danger { background: rgba(239,68,68,.16); color: #f87171; border-color: #ef4444; }
     .pill.muted { color: var(--muted); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-width: 0; }
     .card-header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; }
-    .card-header h2 { font-size: 1.06rem; }
+    .card-header h2 { font-size: 1.04rem; }
     .sub-ip { font-size: 0.8rem; color: var(--muted); font-family: monospace; margin-top: 2px; }
-    .tank-box { display: flex; align-items: center; gap: 16px; background: var(--surface-2); padding: 14px; border-radius: 12px; border: 1px solid var(--border); }
-    .tank-visual { width: 64px; height: 116px; border: 3px solid #64748b; border-radius: 10px; background: #090e1a; position: relative; overflow: hidden; flex-shrink: 0; }
+    .tank-box { display: flex; align-items: center; gap: 14px; background: var(--surface-2); padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
+    .tank-visual { width: 60px; height: 112px; border: 3px solid #64748b; border-radius: 10px; background: #090e1a; position: relative; overflow: hidden; flex-shrink: 0; }
     .tank-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(180deg,#38bdf8,#0284c7); transition: height .45s ease; }
-    .tank-stats .percent { font-size: 2.35rem; font-weight: 800; line-height: 1.05; }
-    .tank-stats .detail { font-size: 0.88rem; color: var(--muted); margin-top: 5px; }
+    .tank-stats .percent { font-size: 2.25rem; font-weight: 800; line-height: 1.05; }
+    .tank-stats .detail { font-size: 0.86rem; color: var(--muted); margin-top: 5px; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .metric { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
+    .metric { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
     .metric span { display: block; font-size: 0.76rem; color: var(--muted); }
-    .metric strong { display: block; font-size: 0.98rem; margin-top: 3px; word-break: break-word; }
+    .metric strong { display: block; font-size: 0.96rem; margin-top: 3px; word-break: break-word; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, a.btn { background: var(--primary-dark); color: #fff; border: none; border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; flex: 1 1 calc(50% - 8px); }
+    button, a.btn { background: var(--primary-dark); color: #fff; border: none; border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; flex: 1 1 calc(50% - 8px); min-width: 120px; }
     button.on { background: #16a34a; }
     button.off { background: #dc2626; }
     button.sec { background: #334155; }
     .note { font-size: 0.83rem; color: var(--muted); line-height: 1.45; background: rgba(15,23,42,.55); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); }
-    .panel { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; }
+    .panel { margin-top: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
     .panel-title { font-weight: 700; color: var(--primary); font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .log-box { background: #090e1a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; color: #e2e8f0; max-height: 170px; overflow: auto; white-space: pre-wrap; }
-    details { margin-top: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; }
+    details { margin-top: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
     summary { cursor: pointer; font-weight: 700; color: var(--primary); font-size: 1rem; }
-    .cfg-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+    .cfg-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 8px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
     input { width: 100%; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid var(--border); background: #090e1a; color: var(--text); font-size: 0.92rem; }
   </style>
 </head>
@@ -64,8 +64,9 @@
   <div class="header-actions">
     <span id="global-status" class="pill warn">MEMUAT...</span>
     <span id="mqtt-status" class="pill warn">MQTT: WAIT</span>
+    <span id="mqtt-age" class="pill muted">Data: -</span>
     <span class="pill muted">Jam ESP2: <strong id="hdr-time">--:--</strong></span>
-    <button class="sec" style="flex:0 0 auto;padding:7px 12px;" onclick="pollAll()">Refresh</button>
+    <button class="sec" style="flex:0 0 auto;padding:7px 12px;min-width:auto;" onclick="pollAll()">Refresh</button>
   </div>
 </header>
 
@@ -173,7 +174,7 @@
 <div class="panel">
   <div class="panel-title">
     <span>Log Koneksi &amp; Perintah</span>
-    <button class="sec" style="flex:0 0 auto;padding:5px 10px;font-size:0.78rem;" onclick="clearLog()">Bersihkan</button>
+    <button class="sec" style="flex:0 0 auto;padding:5px 10px;font-size:0.78rem;min-width:auto;" onclick="clearLog()">Bersihkan</button>
   </div>
   <div id="log-box" class="log-box">Memulai dashboard...</div>
 </div>
@@ -383,8 +384,18 @@
   function updateBadges() {
     const now = Date.now();
     const httpFresh = (now - lastHttpOkMs < 10000);
-    const mqttFresh = (now - lastMqttMsgMs < 20000);
+    const mqttAgeSec = lastMqttMsgMs ? Math.floor((now - lastMqttMsgMs) / 1000) : null;
+    const mqttFresh = (mqttAgeSec !== null && mqttAgeSec < 25);
     const mqttConn  = Boolean(mqttClient && mqttClient.connected);
+
+    const ageEl = document.getElementById("mqtt-age");
+    if (mqttAgeSec === null) {
+      ageEl.textContent = "Data: -";
+      ageEl.className = "pill muted";
+    } else {
+      ageEl.textContent = `Data: ${mqttAgeSec}s lalu`;
+      ageEl.className = "pill " + (mqttAgeSec <= 25 ? "ok" : "warn");
+    }
 
     const mBadge = document.getElementById("mqtt-status");
     mBadge.textContent = mqttConn ? "MQTT: OK" : "MQTT: WAIT";
@@ -395,10 +406,13 @@
     if (httpFresh) {
       gBadge.textContent = "LOKAL AKTIF"; gBadge.className = "pill ok";
       e2Badge.textContent = "HTTP 200"; e2Badge.className = "pill ok";
-    } else if (mqttConn || mqttFresh) {
+    } else if (mqttConn && mqttFresh) {
       gBadge.textContent = "MQTT AKTIF"; gBadge.className = "pill ok";
       e2Badge.textContent = location.protocol === "https:" ? "HTTPS MODE" : "MQTT";
       e2Badge.className = "pill warn";
+    } else if (mqttConn) {
+      gBadge.textContent = "STALE"; gBadge.className = "pill warn";
+      e2Badge.textContent = "NO RX"; e2Badge.className = "pill warn";
     } else {
       gBadge.textContent = "MENYAMBUNG"; gBadge.className = "pill warn";
     }
