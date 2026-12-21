@@ -8,216 +8,50 @@
   <link rel="icon" href="icon.png" />
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --surface-2: #19243e;
-      --border: #263554;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-dark: #0284c7;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #0b1120; --surface: #131c31; --surface-2: #19243e; --border: #263554;
+      --text: #f1f5f9; --muted: #94a3b8; --primary: #38bdf8; --primary-dark: #0284c7;
+      --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      min-height: 100vh;
-    }
-    header {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 20px;
-      margin-bottom: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
+    header { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 20px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
     .brand h1 { font-size: 1.3rem; color: var(--primary); }
     .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
     .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .pill {
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      white-space: nowrap;
-    }
-    .pill.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: #22c55e; }
-    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: #f59e0b; }
-    .pill.danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: #ef4444; }
+    .pill { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+    .pill.ok { background: rgba(34,197,94,.16); color: #4ade80; border-color: #22c55e; }
+    .pill.warn { background: rgba(245,158,11,.16); color: #fbbf24; border-color: #f59e0b; }
+    .pill.danger { background: rgba(239,68,68,.16); color: #f87171; border-color: #ef4444; }
     .pill.muted { color: var(--muted); }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; }
     .card-header h2 { font-size: 1.06rem; }
     .sub-ip { font-size: 0.8rem; color: var(--muted); font-family: monospace; margin-top: 2px; }
-
-    .tank-box {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      background: var(--surface-2);
-      padding: 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-    .tank-visual {
-      width: 64px;
-      height: 116px;
-      border: 3px solid #64748b;
-      border-radius: 10px;
-      background: #090e1a;
-      position: relative;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .tank-fill {
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 0%;
-      background: linear-gradient(180deg, #38bdf8, #0284c7);
-      transition: height 0.45s ease;
-    }
+    .tank-box { display: flex; align-items: center; gap: 16px; background: var(--surface-2); padding: 14px; border-radius: 12px; border: 1px solid var(--border); }
+    .tank-visual { width: 64px; height: 116px; border: 3px solid #64748b; border-radius: 10px; background: #090e1a; position: relative; overflow: hidden; flex-shrink: 0; }
+    .tank-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(180deg,#38bdf8,#0284c7); transition: height .45s ease; }
     .tank-stats .percent { font-size: 2.35rem; font-weight: 800; line-height: 1.05; }
     .tank-stats .detail { font-size: 0.88rem; color: var(--muted); margin-top: 5px; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-
     .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .metric {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
+    .metric { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .metric span { display: block; font-size: 0.76rem; color: var(--muted); }
     .metric strong { display: block; font-size: 0.98rem; margin-top: 3px; word-break: break-word; }
-
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, a.btn {
-      background: var(--primary-dark);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      text-align: center;
-      flex: 1 1 calc(50% - 8px);
-    }
+    button, a.btn { background: var(--primary-dark); color: #fff; border: none; border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; flex: 1 1 calc(50% - 8px); }
     button.on { background: #16a34a; }
     button.off { background: #dc2626; }
     button.sec { background: #334155; }
-    button:disabled { opacity: 0.42; cursor: not-allowed; }
-
-    .note {
-      font-size: 0.83rem;
-      color: var(--muted);
-      line-height: 1.45;
-      background: rgba(15, 23, 42, 0.55);
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .panel {
-      margin-top: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-    }
-    .panel-title {
-      font-weight: 700;
-      color: var(--primary);
-      font-size: 1rem;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .log-box {
-      background: #090e1a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 0.8rem;
-      color: #e2e8f0;
-      max-height: 170px;
-      overflow: auto;
-      white-space: pre-wrap;
-    }
-
-    details {
-      margin-top: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-    }
+    .note { font-size: 0.83rem; color: var(--muted); line-height: 1.45; background: rgba(15,23,42,.55); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); }
+    .panel { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; }
+    .panel-title { font-weight: 700; color: var(--primary); font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .log-box { background: #090e1a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; color: #e2e8f0; max-height: 170px; overflow: auto; white-space: pre-wrap; }
+    details { margin-top: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; }
     summary { cursor: pointer; font-weight: 700; color: var(--primary); font-size: 1rem; }
-    .cfg-wrap {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
-      margin-top: 14px;
-    }
+    .cfg-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
-    input {
-      width: 100%;
-      padding: 10px;
-      margin-top: 4px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #090e1a;
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    .node-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-top: 8px;
-      gap: 8px;
-    }
+    input { width: 100%; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid var(--border); background: #090e1a; color: var(--text); font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -229,7 +63,7 @@
   </div>
   <div class="header-actions">
     <span id="global-status" class="pill warn">MEMUAT...</span>
-    <span id="mqtt-status" class="pill muted">MQTT: OFF</span>
+    <span id="mqtt-status" class="pill warn">MQTT: WAIT</span>
     <span class="pill muted">Jam ESP2: <strong id="hdr-time">--:--</strong></span>
     <button class="sec" style="flex:0 0 auto;padding:7px 12px;" onclick="pollAll()">Refresh</button>
   </div>
@@ -241,7 +75,7 @@
       <div class="card-header">
         <div>
           <h2>ESP2 &bull; Kontrol Pompa &amp; Toren</h2>
-          <div class="sub-ip" id="lbl-ip-esp2">192.168.1.222</div>
+          <div class="sub-ip" id="lbl-ip-esp2">192.168.1.220</div>
         </div>
         <span id="esp2-conn" class="pill warn">MENYAMBUNG</span>
       </div>
@@ -262,12 +96,12 @@
       </div>
     </div>
     <div class="btn-row">
-      <button class="sec" onclick="setMode('AUTO')">Mode AUTO</button>
-      <button class="sec" onclick="setMode('MANUAL')">Mode MANUAL</button>
-      <button id="btn-on" class="on" onclick="sendCmd('PUMP_ON')">Pompa ON</button>
-      <button id="btn-off" class="off" onclick="sendCmd('PUMP_OFF')">Pompa OFF</button>
-      <button class="sec" onclick="sendCmd(appState.buzzer === 'ON' ? 'BUZ_OFF' : 'BUZ_ON')">Toggle Buzzer</button>
-      <a id="link-esp2-web" class="btn sec" href="http://192.168.1.222/status" target="_blank">JSON ESP2</a>
+      <button class="sec" onclick="sendCmd('MODE_AUTO')">Mode AUTO</button>
+      <button class="sec" onclick="sendCmd('MODE_MANUAL')">Mode MANUAL</button>
+      <button class="on" onclick="sendCmd('PUMP_ON')">Pompa ON</button>
+      <button class="off" onclick="sendCmd('PUMP_OFF')">Pompa OFF</button>
+      <button id="btn-buz" class="off" onclick="toggleBuzzer()">Buzzer OFF</button>
+      <a id="link-esp2-web" class="btn sec" href="http://192.168.1.220/status" target="_blank">JSON ESP2</a>
     </div>
   </div>
 
@@ -283,11 +117,11 @@
       <div class="metrics" style="margin-top:14px;">
         <div class="metric"><span>Jarak Mentah (via ESP2)</span><strong id="esp1-raw-via-esp2">0.00 cm</strong></div>
         <div class="metric"><span>Update Terakhir ke ESP2</span><strong id="esp1-age">Belum ada</strong></div>
-        <div class="metric"><span>Ping Langsung ESP1</span><strong id="esp1-direct-status">Standby / Lepas</strong></div>
-        <div class="metric"><span>Bacaan Langsung ESP1</span><strong id="esp1-direct-dist">-</strong></div>
+        <div class="metric"><span>Kalibrasi 0% (Dasar)</span><strong id="lbl-cal-empty">5.0 cm</strong></div>
+        <div class="metric"><span>Kalibrasi 100% (Sensor)</span><strong id="lbl-cal-full">25.0 cm</strong></div>
       </div>
       <div class="note" style="margin-top:12px;">
-        Jika ESP1 dilepas, status otomatis offline; saat dipasang kembali, <code>SET_WIFI</code> ikut menyimpannya ke NVS.
+        Aturan AUTO: &le;20% Pompa ON &amp; Buzzer ON, &ge;23% Buzzer OFF (reset mute), 100% Pompa OFF.
       </div>
     </div>
     <div class="btn-row">
@@ -302,13 +136,13 @@
           <h2>ESP3 &bull; Panel Dinding LCD &amp; Tombol</h2>
           <div class="sub-ip" id="lbl-ip-esp3">192.168.1.118</div>
         </div>
-        <span id="esp3-state" class="pill warn">CEK...</span>
+        <span id="esp3-state" class="pill ok">UDP SYNC</span>
       </div>
       <div class="metrics" style="margin-top:14px;">
         <div class="metric"><span>Jalur Komunikasi</span><strong>HTTP Lokal &rarr; ESP2</strong></div>
         <div class="metric"><span>Sinkron Wi-Fi</span><strong>UDP 12345 + EEPROM</strong></div>
-        <div class="metric"><span>Ping Langsung ESP3</span><strong id="esp3-direct-status">Via ESP2 / LAN</strong></div>
         <div class="metric"><span>Fallback AP</span><strong>ESP3-Setup</strong></div>
+        <div class="metric"><span>Tinggi Toren</span><strong id="lbl-cal-height">110.0 cm</strong></div>
       </div>
       <div class="note" style="margin-top:12px;">
         Menerima <code>SET_WIFI</code> otomatis dari <em>broadcast</em> UDP ESP2 dan menyimpan ke EEPROM.
@@ -322,145 +156,117 @@
 
 <div class="panel">
   <div class="panel-title">
+    <span>Kalibrasi Toren (Default Persisten Setelah Restart)</span>
+    <span class="pill muted" id="cal-range-lbl">0%: 5cm dasar (105cm) &bull; 100%: 25cm</span>
+  </div>
+  <div class="cfg-wrap">
+    <div><label>Tinggi Toren Total (cm):</label><input type="number" step="0.5" id="cal-tank-height" /></div>
+    <div><label>Toren dari dasar (0% - cm):</label><input type="number" step="0.5" id="cal-empty-base" /></div>
+    <div><label>Toren Dari Sensor (100% - cm):</label><input type="number" step="0.5" id="cal-full-dist" /></div>
+  </div>
+  <div class="btn-row" style="margin-top:12px;">
+    <button class="on" onclick="saveCalibration(true)">Simpan &amp; Kirim Kalibrasi</button>
+    <button class="sec" onclick="resetCalibrationDefault()">Reset 110 / 5 / 25</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">
     <span>Log Koneksi &amp; Perintah</span>
     <button class="sec" style="flex:0 0 auto;padding:5px 10px;font-size:0.78rem;" onclick="clearLog()">Bersihkan</button>
   </div>
   <div id="log-box" class="log-box">Memulai dashboard...</div>
 </div>
 
-<details id="cfg-details">
-  <summary>Pengaturan IP Node, Wi-Fi Sinkronisasi &amp; Node Tambahan</summary>
+<details>
+  <summary>Pengaturan IP Node &amp; Sinkronisasi Wi-Fi</summary>
   <div class="cfg-wrap">
     <div>
-      <h3>Alamat IP Utama</h3>
       <label>IP ESP2:</label><input type="text" id="cfg-ip-esp2" />
       <label>IP ESP1:</label><input type="text" id="cfg-ip-esp1" />
       <label>IP ESP3:</label><input type="text" id="cfg-ip-esp3" />
-      <div class="btn-row" style="margin-top:12px;">
-        <button class="on" onclick="saveMainIps()">Simpan IP</button>
-        <button class="sec" onclick="resetMainIps()">Reset Default</button>
-      </div>
+      <div class="btn-row" style="margin-top:12px;"><button class="on" onclick="saveMainIps()">Simpan IP</button></div>
     </div>
-
     <div>
-      <h3>Wi-Fi Aktif &amp; Sinkronisasi Semua ESP</h3>
-      <div class="metric" style="margin-top:8px;"><span>SSID Terhubung</span><strong id="wifi-active-ssid">IOT</strong></div>
-      <div class="metric" style="margin-top:8px;">
-        <span>Password</span>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
-          <input type="password" id="wifi-active-pass" value="yukliwon" readonly style="margin-top:0;font-family:monospace;" />
-          <button type="button" class="sec" style="flex:0 0 auto;padding:8px 10px;" onclick="toggleActiveWifiPass()">Lihat</button>
-        </div>
-      </div>
-      <label>SSID Baru:</label><input type="text" id="cfg-wifi-ssid" placeholder="Contoh: IOT_Baru" />
-      <label>Password Baru:</label><input type="password" id="cfg-wifi-pass" placeholder="Password baru" />
-      <div class="btn-row" style="margin-top:12px;">
-        <button class="on" onclick="saveCustomWifi(false)">Simpan Lokal</button>
-        <button onclick="saveCustomWifi(true)">Simpan &amp; Kirim SET_WIFI</button>
-      </div>
-    </div>
-
-    <div>
-      <h3>Tambah Node IoT Lain</h3>
-      <label>Nama Perangkat:</label><input type="text" id="new-node-name" placeholder="UPS Server" />
-      <label>URL Endpoint JSON:</label><input type="text" id="new-node-url" placeholder="http://192.168.1.205/status" />
-      <div class="btn-row" style="margin-top:12px;"><button onclick="addExtraNode()">+ Tambah Kartu Node</button></div>
-      <div id="extra-nodes-manager" style="margin-top:10px;"></div>
+      <label>SSID Wi-Fi:</label><input type="text" id="cfg-wifi-ssid" />
+      <label>Password Wi-Fi:</label><input type="password" id="cfg-wifi-pass" />
+      <div class="btn-row" style="margin-top:12px;"><button onclick="sendSetWifi()">Kirim SET_WIFI (Semua ESP)</button></div>
     </div>
   </div>
 </details>
 
 <script>
   const DEFAULT_CFG = {
-    ipEsp2: "192.168.1.222",
+    ipEsp2: "192.168.1.220",
     ipEsp1: "192.168.1.111",
     ipEsp3: "192.168.1.118",
     wifiSsid: "IOT",
     wifiPass: "yukliwon",
-    extraNodes: []
+    cal: { tankHeight: 110, emptyBase: 5, fullDist: 25 }
   };
-
-  // Dikunci ke 1 URL WSS EMQX yang valid agar tidak bolak-balik reconnect
   const MQTT_WSS_URL = "wss://u8188131.ala.asia-southeast1.emqxsl.com:8084/mqtt";
   const MQTT_CDNS = [
     "https://unpkg.com/mqtt/dist/mqtt.min.js",
-    "https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"
+    "https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"
   ];
   const MQTT_OPTS = {
-    username: "keysadjo",
-    password: "keysadjo",
-    keepalive: 30,
-    reconnectPeriod: 6000,
-    connectTimeout: 10000,
-    clean: true,
+    username: "keysadjo", password: "keysadjo", keepalive: 30,
+    reconnectPeriod: 6000, connectTimeout: 10000, clean: true,
     clientId: "dash-" + Math.random().toString(16).slice(2, 8)
   };
   const TOPIC_STATUS = "menaraair/status";
-  const TOPIC_CMD = "menaraair/cmd";
+  const TOPIC_CMD    = "menaraair/cmd";
 
   let config = loadConfig();
   let appState = { mode: "AUTO", pump: "OFF", buzzer: "OFF" };
-  let lastHttpOkMs = 0;
-  let lastMqttMsgMs = 0;
-  let mqttClient = null;
+  let lastHttpOkMs = 0, lastMqttMsgMs = 0, mqttClient = null;
 
-  function logMsg(text) {
-    const box = document.getElementById("log-box");
-    const t = new Date().toTimeString().slice(0, 8);
-    box.textContent = `[${t}] ${text}\n` + box.textContent;
+  function logMsg(t) {
+    const b = document.getElementById("log-box");
+    b.textContent = `[${new Date().toTimeString().slice(0,8)}] ${t}\n` + b.textContent;
   }
   function clearLog() { document.getElementById("log-box").textContent = ""; }
 
   function loadConfig() {
     try {
-      const saved = JSON.parse(localStorage.getItem("iot_tablet_dash_cfg_v3"));
-      if (saved && saved.ipEsp2 && saved.ipEsp1) {
-        return {
-          ipEsp2: saved.ipEsp2,
-          ipEsp1: saved.ipEsp1,
-          ipEsp3: saved.ipEsp3 || DEFAULT_CFG.ipEsp3,
-          wifiSsid: saved.wifiSsid || DEFAULT_CFG.wifiSsid,
-          wifiPass: saved.wifiPass ?? DEFAULT_CFG.wifiPass,
-          extraNodes: Array.isArray(saved.extraNodes) ? saved.extraNodes : []
-        };
-      }
+      const s = JSON.parse(localStorage.getItem("iot_cmd_cfg_v4"));
+      if (s && s.ipEsp2) return { ...DEFAULT_CFG, ...s, cal: { ...DEFAULT_CFG.cal, ...(s.cal || {}) } };
     } catch (e) {}
-    return { ...DEFAULT_CFG };
+    return JSON.parse(JSON.stringify(DEFAULT_CFG));
   }
-
   function persistConfig() {
-    localStorage.setItem("iot_tablet_dash_cfg_v3", JSON.stringify(config));
+    localStorage.setItem("iot_cmd_cfg_v4", JSON.stringify(config));
     applyConfigToUI();
-  }
-
-  function syncWifiUI() {
-    document.getElementById("wifi-active-ssid").textContent = config.wifiSsid || "IOT";
-    document.getElementById("wifi-active-pass").value = config.wifiPass || "";
-    const inSsid = document.getElementById("cfg-wifi-ssid");
-    const inPass = document.getElementById("cfg-wifi-pass");
-    if (inSsid && !inSsid.value) inSsid.value = config.wifiSsid || "IOT";
-    if (inPass && !inPass.value) inPass.value = config.wifiPass || "";
-  }
-
-  function toggleActiveWifiPass() {
-    const el = document.getElementById("wifi-active-pass");
-    el.type = (el.type === "password") ? "text" : "password";
   }
 
   function applyConfigToUI() {
     document.getElementById("cfg-ip-esp2").value = config.ipEsp2;
     document.getElementById("cfg-ip-esp1").value = config.ipEsp1;
     document.getElementById("cfg-ip-esp3").value = config.ipEsp3;
+    document.getElementById("cfg-wifi-ssid").value = config.wifiSsid;
+    document.getElementById("cfg-wifi-pass").value = config.wifiPass;
     document.getElementById("lbl-ip-esp2").textContent = config.ipEsp2;
     document.getElementById("lbl-ip-esp1").textContent = config.ipEsp1;
     document.getElementById("lbl-ip-esp3").textContent = config.ipEsp3;
-    document.getElementById("link-esp2-web").href = "http://" + config.ipEsp2 + "/status";
-    document.getElementById("link-esp1-web").href = "http://" + config.ipEsp1 + "/data";
-    document.getElementById("link-esp3-web").href = "http://" + config.ipEsp3 + "/";
-    syncWifiUI();
-    renderExtraNodesManager();
-    renderExtraNodeCards();
+    document.getElementById("link-esp2-web").href = `http://${config.ipEsp2}/status`;
+    document.getElementById("link-esp1-web").href = `http://${config.ipEsp1}/data`;
+    document.getElementById("link-esp3-web").href = `http://${config.ipEsp3}/`;
+    syncCalInputs();
+  }
+
+  function syncCalInputs(force = false) {
+    const c = config.cal;
+    const ids = ["cal-tank-height", "cal-empty-base", "cal-full-dist"];
+    const vals = [c.tankHeight, c.emptyBase, c.fullDist];
+    ids.forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (force || document.activeElement !== el) el.value = vals[i];
+    });
+    const maxFromSensor = Math.max(c.fullDist, c.tankHeight - c.emptyBase);
+    document.getElementById("lbl-cal-height").textContent = `${Number(c.tankHeight).toFixed(1)} cm`;
+    document.getElementById("lbl-cal-empty").textContent  = `${Number(c.emptyBase).toFixed(1)} cm`;
+    document.getElementById("lbl-cal-full").textContent   = `${Number(c.fullDist).toFixed(1)} cm`;
+    document.getElementById("cal-range-lbl").textContent  = `0%: ${c.emptyBase}cm dasar (${maxFromSensor}cm) • 100%: ${c.fullDist}cm`;
   }
 
   function saveMainIps() {
@@ -471,145 +277,90 @@
     pollAll();
   }
 
-  function resetMainIps() {
-    config = { ...DEFAULT_CFG, extraNodes: config.extraNodes };
+  function resetCalibrationDefault() {
+    config.cal = { tankHeight: 110, emptyBase: 5, fullDist: 25 };
     persistConfig();
-    pollAll();
+    syncCalInputs(true);
+    saveCalibration(true);
   }
 
-  async function saveCustomWifi(sendToEsp2) {
-    const newSsid = document.getElementById("cfg-wifi-ssid").value.trim();
-    const newPass = document.getElementById("cfg-wifi-pass").value;
-    if (!newSsid) return logMsg("SSID baru tidak boleh kosong.");
-    config.wifiSsid = newSsid;
-    config.wifiPass = newPass;
+  async function saveCalibration(sendToEsp2) {
+    const tankHeight = Number(document.getElementById("cal-tank-height").value) || 110;
+    const emptyBase  = Number(document.getElementById("cal-empty-base").value);
+    const fullDist   = Number(document.getElementById("cal-full-dist").value) || 25;
+    config.cal = { tankHeight, emptyBase: Number.isFinite(emptyBase) ? emptyBase : 5, fullDist };
     persistConfig();
-    if (!sendToEsp2) return logMsg(`Wi-Fi disimpan lokal: ${newSsid}`);
+    if (!sendToEsp2) return logMsg("Kalibrasi tersimpan lokal.");
+    await publishOrPost({ cmd: "SET_CAL", tank_height: config.cal.tankHeight, empty_base: config.cal.emptyBase, full_dist: config.cal.fullDist });
+  }
 
-    const payload = { cmd: "SET_WIFI", ssid: newSsid, password: newPass };
+  async function sendSetWifi() {
+    config.wifiSsid = document.getElementById("cfg-wifi-ssid").value.trim() || config.wifiSsid;
+    config.wifiPass = document.getElementById("cfg-wifi-pass").value;
+    persistConfig();
+    await publishOrPost({ cmd: "SET_WIFI", ssid: config.wifiSsid, password: config.wifiPass });
+  }
+
+  function updateBuzzerBtn() {
+    const btn = document.getElementById("btn-buz");
+    const isOn = appState.buzzer === "ON";
+    btn.textContent = isOn ? "Buzzer ON (Klik OFF)" : "Buzzer OFF (Klik ON)";
+    btn.className = isOn ? "on" : "off";
+  }
+
+  function toggleBuzzer() {
+    if (appState.buzzer === "ON") sendCmd(appState.mode === "AUTO" ? "BUZ_MUTE" : "BUZ_OFF");
+    else sendCmd("BUZ_ON");
+  }
+
+  async function publishOrPost(payload) {
     if (location.protocol !== "https:") {
       try {
-        const res = await fetch("http://" + config.ipEsp2 + "/cmd", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+        const r = await fetch(`http://${config.ipEsp2}/cmd`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
         });
-        if (res.ok) return logMsg(`SET_WIFI terkirim via HTTP ke ESP2 (${newSsid})`);
-      } catch (e) { logMsg(`HTTP SET_WIFI gagal: ${e.message}`); }
+        if (r.ok) { logMsg(`CMD ${payload.cmd} -> HTTP OK`); return setTimeout(pollEsp2, 300); }
+      } catch (e) {}
     }
     if (mqttClient && mqttClient.connected) {
       mqttClient.publish(TOPIC_CMD, JSON.stringify(payload), { qos: 1 });
-      logMsg(`SET_WIFI dikirim via MQTT (${newSsid})`);
+      logMsg(`CMD ${payload.cmd} -> MQTT`);
     } else {
-      logMsg("MQTT belum konek; SET_WIFI belum terkirim.");
+      logMsg(`CMD ${payload.cmd} gagal: MQTT belum konek.`);
     }
   }
 
-  function addExtraNode() {
-    const name = document.getElementById("new-node-name").value.trim();
-    const url = document.getElementById("new-node-url").value.trim();
-    if (!name || !url) return;
-    config.extraNodes.push({ id: "node_" + Date.now(), name, url });
-    document.getElementById("new-node-name").value = "";
-    document.getElementById("new-node-url").value = "";
-    persistConfig();
-    pollExtraNodes();
-  }
-  function removeExtraNode(id) {
-    config.extraNodes = config.extraNodes.filter(n => n.id !== id);
-    persistConfig();
-  }
-  function escapeHtml(s) {
-    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  }
-  function renderExtraNodesManager() {
-    const box = document.getElementById("extra-nodes-manager");
-    box.innerHTML = config.extraNodes.length ? config.extraNodes.map(n => `
-      <div class="node-item">
-        <div><strong>${escapeHtml(n.name)}</strong><div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(n.url)}</div></div>
-        <button class="off" style="flex:0 0 auto;padding:6px 10px;" onclick="removeExtraNode('${n.id}')">Hapus</button>
-      </div>
-    `).join("") : '<div style="font-size:0.82rem;color:var(--muted);">Belum ada node tambahan.</div>';
-  }
-  function renderExtraNodeCards() {
-    const grid = document.getElementById("main-grid");
-    document.querySelectorAll(".extra-card").forEach(el => el.remove());
-    config.extraNodes.forEach(n => {
-      const card = document.createElement("div");
-      card.className = "card extra-card";
-      card.innerHTML = `
-        <div class="card-header"><div><h2>${escapeHtml(n.name)}</h2><div class="sub-ip">${escapeHtml(n.url)}</div></div><span id="badge_${n.id}" class="pill warn">MEMUAT</span></div>
-        <div id="body_${n.id}" class="metrics"><div class="metric"><span>Status</span><strong>Menunggu...</strong></div></div>
-      `;
-      grid.appendChild(card);
-    });
-  }
-
-  function updateGlobalBadges() {
-    const globalBadge = document.getElementById("global-status");
-    const mqttBadge = document.getElementById("mqtt-status");
-    const esp2Badge = document.getElementById("esp2-conn");
-    const now = Date.now();
-    const httpFresh = (now - lastHttpOkMs < 10000);
-    const mqttFresh = (now - lastMqttMsgMs < 20000);
-    const mqttConnected = Boolean(mqttClient && mqttClient.connected);
-
-    if (mqttConnected) {
-      mqttBadge.textContent = "MQTT: OK";
-      mqttBadge.className = "pill ok";
-    } else {
-      mqttBadge.textContent = "MQTT: WAIT";
-      mqttBadge.className = "pill warn";
+  function sendCmd(cmd) {
+    if ((cmd === "PUMP_ON" || cmd === "PUMP_OFF") && appState.mode !== "MANUAL") {
+      logMsg(`Info: mode saat ini ${appState.mode}. Klik Mode MANUAL untuk override pompa.`);
     }
-
-    if (httpFresh) {
-      globalBadge.textContent = "LOKAL AKTIF";
-      globalBadge.className = "pill ok";
-      esp2Badge.textContent = "HTTP 200";
-      esp2Badge.className = "pill ok";
-    } else if (mqttConnected || mqttFresh) {
-      globalBadge.textContent = "MQTT AKTIF";
-      globalBadge.className = "pill ok";
-      if (location.protocol === "https:") {
-        esp2Badge.textContent = "HTTPS MODE";
-        esp2Badge.className = "pill warn";
-      }
-    } else {
-      globalBadge.textContent = "MENYAMBUNG";
-      globalBadge.className = "pill warn";
-    }
+    publishOrPost({ cmd });
   }
 
-  async function fetchWithTimeout(url, timeoutMs = 2200) {
-    const c = new AbortController();
-    const t = setTimeout(() => c.abort(), timeoutMs);
-    try {
-      const r = await fetch(url, { signal: c.signal, cache: "no-store" });
-      clearTimeout(t);
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return await r.json();
-    } catch (e) { clearTimeout(t); throw e; }
-  }
-
-  function applyStatusPayload(d, sourceLabel) {
+  function applyStatusPayload(d, src) {
     if (!d || typeof d !== "object") return;
     const level = Number(d.level ?? d.pct ?? 0);
-    const dist = Number(d.distance ?? 0);
-    const rawDist = Number(d.raw_distance ?? dist);
+    const dist  = Number(d.distance ?? 0);
+    const raw   = Number(d.raw_distance ?? dist);
     const pumpOn = Boolean(d.pump_on ?? (d.pump === "ON"));
-    const mode = String(d.mode ?? "AUTO");
-    const buzzer = String(d.buzzer ?? "OFF");
-    const esp1Seen = Boolean(d.esp1_seen ?? d.online_esp1 ?? false);
-    const esp1Age = Number(d.esp1_age ?? 0);
-    appState = { mode, pump: pumpOn ? "ON" : "OFF", buzzer };
+    const mode   = String(d.mode ?? "AUTO");
+    const buzOn  = Boolean(d.buzzer_on ?? (d.buzzer === "ON"));
+    appState = { mode, pump: pumpOn ? "ON" : "OFF", buzzer: buzOn ? "ON" : "OFF" };
 
-    document.getElementById("sub-source").textContent = `Sumber: ${sourceLabel} • ESP1 • ESP2 • ESP3`;
+    if (d.tank_height !== undefined && d.empty_base !== undefined && d.full_dist !== undefined) {
+      config.cal = { tankHeight: Number(d.tank_height), emptyBase: Number(d.empty_base), fullDist: Number(d.full_dist) };
+      localStorage.setItem("iot_cmd_cfg_v4", JSON.stringify(config));
+      syncCalInputs(false);
+    }
+
+    document.getElementById("sub-source").textContent = `Sumber: ${src} • ESP1 • ESP2 • ESP3`;
     document.getElementById("hdr-time").textContent = d.time || "--:--";
     document.getElementById("esp2-level").textContent = level + "%";
     document.getElementById("tank-fill").style.height = Math.max(0, Math.min(100, level)) + "%";
     document.getElementById("esp2-dist").textContent = dist.toFixed(1) + " cm";
-    document.getElementById("esp2-buzzer").textContent = buzzer;
+    document.getElementById("esp2-buzzer").textContent = appState.buzzer;
     document.getElementById("esp2-rssi").textContent = (d.rssi !== undefined ? d.rssi + " dBm" : "- dBm");
+    document.getElementById("esp1-raw-via-esp2").textContent = raw.toFixed(2) + " cm";
 
     const pBadge = document.getElementById("esp2-pump");
     pBadge.textContent = "Pompa: " + (pumpOn ? "NYALA" : "MATI");
@@ -619,124 +370,81 @@
     mBadge.textContent = "Mode: " + mode;
     mBadge.className = "pill " + (mode === "AUTO" ? "ok" : "warn");
 
-    document.getElementById("btn-on").disabled = false;
-    document.getElementById("btn-off").disabled = false;
-    document.getElementById("esp1-raw-via-esp2").textContent = rawDist.toFixed(2) + " cm";
+    const e1 = document.getElementById("esp1-state");
+    const seen = Boolean(d.esp1_seen);
+    const age = Number(d.esp1_age ?? 0);
+    if (!seen) { e1.textContent = "OFFLINE"; e1.className = "pill danger"; document.getElementById("esp1-age").textContent = "Belum ada"; }
+    else if (age <= 45) { e1.textContent = `ONLINE (${age}s)`; e1.className = "pill ok"; document.getElementById("esp1-age").textContent = age + " detik lalu"; }
+    else { e1.textContent = `STALE (${age}s)`; e1.className = "pill warn"; document.getElementById("esp1-age").textContent = age + " detik lalu"; }
 
-    const e1State = document.getElementById("esp1-state");
-    if (!esp1Seen) {
-      e1State.textContent = "OFFLINE"; e1State.className = "pill danger";
-      document.getElementById("esp1-age").textContent = "Belum ada paket";
-    } else if (esp1Age <= 45) {
-      e1State.textContent = `ONLINE (${esp1Age}s)`; e1State.className = "pill ok";
-      document.getElementById("esp1-age").textContent = esp1Age + " detik lalu";
-    } else {
-      e1State.textContent = `STALE (${esp1Age}s)`; e1State.className = "pill warn";
-      document.getElementById("esp1-age").textContent = esp1Age + " detik lalu";
-    }
-    updateGlobalBadges();
+    updateBuzzerBtn();
+    updateBadges();
   }
 
-  async function sendCmd(cmd) {
-    if ((cmd === "PUMP_ON" || cmd === "PUMP_OFF") && appState.mode !== "MANUAL") {
-      logMsg(`Peringatan: ESP2 masih ${appState.mode}. Ubah ke Mode MANUAL dulu jika relay tidak merespons.`);
-    }
-    const payload = { cmd };
-    if (location.protocol !== "https:") {
-      try {
-        const res = await fetch("http://" + config.ipEsp2 + "/cmd", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-        });
-        if (res.ok) { logMsg(`CMD ${cmd} -> HTTP OK`); return setTimeout(pollEsp2, 300); }
-      } catch (e) { logMsg(`CMD ${cmd} HTTP gagal: ${e.message}`); }
-    }
-    if (mqttClient && mqttClient.connected) {
-      mqttClient.publish(TOPIC_CMD, JSON.stringify(payload), { qos: 1 });
-      logMsg(`CMD ${cmd} dikirim via MQTT`);
+  function updateBadges() {
+    const now = Date.now();
+    const httpFresh = (now - lastHttpOkMs < 10000);
+    const mqttFresh = (now - lastMqttMsgMs < 20000);
+    const mqttConn  = Boolean(mqttClient && mqttClient.connected);
+
+    const mBadge = document.getElementById("mqtt-status");
+    mBadge.textContent = mqttConn ? "MQTT: OK" : "MQTT: WAIT";
+    mBadge.className = "pill " + (mqttConn ? "ok" : "warn");
+
+    const gBadge = document.getElementById("global-status");
+    const e2Badge = document.getElementById("esp2-conn");
+    if (httpFresh) {
+      gBadge.textContent = "LOKAL AKTIF"; gBadge.className = "pill ok";
+      e2Badge.textContent = "HTTP 200"; e2Badge.className = "pill ok";
+    } else if (mqttConn || mqttFresh) {
+      gBadge.textContent = "MQTT AKTIF"; gBadge.className = "pill ok";
+      e2Badge.textContent = location.protocol === "https:" ? "HTTPS MODE" : "MQTT";
+      e2Badge.className = "pill warn";
     } else {
-      logMsg(`CMD ${cmd} gagal: MQTT belum terhubung.`);
+      gBadge.textContent = "MENYAMBUNG"; gBadge.className = "pill warn";
     }
   }
-  function setMode(m) { sendCmd(m === "MANUAL" ? "MODE_MANUAL" : "MODE_AUTO"); }
 
   async function pollEsp2() {
-    if (location.protocol === "https:") {
-      updateGlobalBadges();
-      return;
-    }
+    if (location.protocol === "https:") return updateBadges();
     try {
-      const d = await fetchWithTimeout("http://" + config.ipEsp2 + "/status", 2200);
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), 2500);
+      const r = await fetch(`http://${config.ipEsp2}/status`, { signal: c.signal, cache: "no-store" });
+      clearTimeout(t);
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
       lastHttpOkMs = Date.now();
       applyStatusPayload(d, "Lokal HTTP");
-    } catch (e) {
-      updateGlobalBadges();
-    }
+    } catch (e) { updateBadges(); }
   }
 
-  async function pollExtraNodes() {
-    if (location.protocol === "https:") return;
-    for (const n of config.extraNodes) {
-      const badge = document.getElementById("badge_" + n.id);
-      const body = document.getElementById("body_" + n.id);
-      if (!badge || !body) continue;
-      try {
-        const data = await fetchWithTimeout(n.url, 1800);
-        badge.textContent = "ONLINE"; badge.className = "pill ok";
-        body.innerHTML = Object.entries(data).slice(0, 6).map(([k, v]) =>
-          `<div class="metric"><span>${escapeHtml(k)}</span><strong>${escapeHtml(typeof v === "object" ? JSON.stringify(v) : String(v))}</strong></div>`
-        ).join("");
-      } catch (e) { badge.textContent = "OFFLINE"; badge.className = "pill danger"; }
-    }
-  }
-
-  function loadMqttScript(idx = 0) {
+  function loadMqtt(idx = 0) {
     if (window.mqtt) return connectMqtt();
-    if (idx >= MQTT_CDNS.length) {
-      logMsg("Gagal memuat mqtt.js dari semua CDN.");
-      return;
-    }
+    if (idx >= MQTT_CDNS.length) return logMsg("Gagal memuat mqtt.js");
     const s = document.createElement("script");
     s.src = MQTT_CDNS[idx];
-    s.onload = () => { logMsg("mqtt.js termuat: " + MQTT_CDNS[idx]); connectMqtt(); };
-    s.onerror = () => { logMsg("CDN gagal: " + MQTT_CDNS[idx]); loadMqttScript(idx + 1); };
+    s.onload = connectMqtt;
+    s.onerror = () => loadMqtt(idx + 1);
     document.body.appendChild(s);
   }
 
   function connectMqtt() {
-    logMsg("Menghubungkan MQTT WSS: " + MQTT_WSS_URL);
     mqttClient = mqtt.connect(MQTT_WSS_URL, MQTT_OPTS);
-
-    mqttClient.on("connect", () => {
-      mqttClient.subscribe(TOPIC_STATUS, { qos: 1 });
-      logMsg("MQTT WSS terhubung ke EMQX.");
-      updateGlobalBadges();
-    });
-    mqttClient.on("reconnect", () => {
-      updateGlobalBadges();
-    });
-    mqttClient.on("error", (err) => {
-      logMsg("MQTT error: " + (err && err.message ? err.message : err));
-      updateGlobalBadges();
-    });
-    mqttClient.on("offline", () => {
-      updateGlobalBadges();
-    });
+    mqttClient.on("connect", () => { mqttClient.subscribe(TOPIC_STATUS, { qos: 1 }); logMsg("MQTT WSS terhubung."); updateBadges(); });
+    mqttClient.on("error", (e) => { logMsg("MQTT err: " + (e?.message || e)); updateBadges(); });
+    mqttClient.on("offline", updateBadges);
     mqttClient.on("message", (topic, msg) => {
       if (topic !== TOPIC_STATUS) return;
       lastMqttMsgMs = Date.now();
       if (location.protocol !== "https:" && Date.now() - lastHttpOkMs < 5000) return;
-      try {
-        const d = JSON.parse(msg.toString());
-        applyStatusPayload(d, "MQTT WSS");
-      } catch (e) {}
+      try { applyStatusPayload(JSON.parse(msg.toString()), "MQTT WSS"); } catch (e) {}
     });
   }
 
-  function pollAll() { pollEsp2(); pollExtraNodes(); updateGlobalBadges(); }
-
+  function pollAll() { pollEsp2(); updateBadges(); }
   applyConfigToUI();
-  logMsg("Protocol: " + location.protocol);
-  loadMqttScript(0);
+  loadMqtt(0);
   pollAll();
   setInterval(pollAll, 3000);
 </script>
