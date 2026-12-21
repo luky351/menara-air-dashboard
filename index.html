@@ -305,12 +305,12 @@
       </div>
 
       <div class="note" style="margin-top:12px;">
-        <strong>Catatan Uji:</strong> Jika ESP1 sedang dicopot untuk pengujian, status otomatis tampil <em>offline/menunggu</em> dan kontrol <strong>MODE_MANUAL + PUMP_ON/OFF</strong> di ESP2 tetap bisa diuji.
+        <strong>Catatan Uji:</strong> Jika ESP1 sedang dicopot, status otomatis tampil <em>offline/menunggu</em>; saat dipasang kembali, sinkronisasi <code>SET_WIFI</code> ikut menyimpannya ke NVS.
       </div>
     </div>
 
     <div class="btn-row">
-      <a id="link-esp1-web" class="btn" href="http://192.168.1.111/" target="_blank">Cek Web Lokal ESP1</a>
+      <a id="link-esp1-web" class="btn" href="http://192.168.1.111/data" target="_blank">Cek Data ESP1</a>
     </div>
   </div>
 
@@ -327,13 +327,13 @@
 
       <div class="metrics" style="margin-top:14px;">
         <div class="metric"><span>Jalur Komunikasi</span><strong>HTTP Lokal &rarr; ESP2</strong></div>
-        <div class="metric"><span>Hardware</span><strong>LCD 1602 + 3 Tombol</strong></div>
+        <div class="metric"><span>Sinkron Wi-Fi</span><strong>UDP 12345 + EEPROM</strong></div>
         <div class="metric"><span>Ping Langsung ESP3</span><strong id="esp3-direct-status">Belum aktif</strong></div>
-        <div class="metric"><span>Sinkron Tampilan</span><strong id="esp3-sync-info">Mengikuti ESP2</strong></div>
+        <div class="metric"><span>Fallback AP</span><strong>ESP3-Setup</strong></div>
       </div>
 
       <div class="note" style="margin-top:12px;">
-        <strong>Panel Dinding:</strong> Menggunakan DHCP (default saat uji: <code>192.168.1.118</code>). Tombol <code>NEXT</code>, <code>ON</code>, dan <code>OFF</code> mengirim perintah ke <code>/cmd</code> ESP2.
+        <strong>Panel Dinding:</strong> Menggunakan DHCP (default saat uji: <code>192.168.1.118</code>). Menerima <code>SET_WIFI</code> otomatis dari <em>broadcast</em> UDP ESP2.
       </div>
     </div>
 
@@ -344,7 +344,7 @@
 </div>
 
 <details>
-  <summary>Pengaturan IP Node, MQTT Fallback &amp; Node Tambahan</summary>
+  <summary>Pengaturan IP Node, Wi-Fi Sinkronisasi &amp; Node Tambahan</summary>
   <div class="cfg-wrap">
     <div>
       <h3>Alamat IP Utama (Simpan di Browser)</h3>
@@ -357,6 +357,30 @@
       <div class="btn-row" style="margin-top:12px;">
         <button class="on" onclick="saveMainIps()">Simpan IP</button>
         <button class="sec" onclick="resetMainIps()">Reset Default</button>
+      </div>
+    </div>
+
+    <div>
+      <h3>Wi-Fi Aktif &amp; Sinkronisasi Semua ESP</h3>
+      <div class="metric" style="margin-top:8px;">
+        <span>SSID Terhubung</span>
+        <strong id="wifi-active-ssid">IOT</strong>
+      </div>
+      <div class="metric" style="margin-top:8px;">
+        <span>Password (Tersembunyi)</span>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+          <input type="password" id="wifi-active-pass" value="yukliwon" readonly style="margin-top:0;font-family:monospace;" />
+          <button type="button" class="sec" style="flex:0 0 auto;padding:8px 10px;" onclick="toggleActiveWifiPass()">Lihat</button>
+        </div>
+      </div>
+
+      <label>SSID Baru (Router):</label>
+      <input type="text" id="cfg-wifi-ssid" placeholder="Contoh: IOT_Baru" />
+      <label>Password Baru:</label>
+      <input type="password" id="cfg-wifi-pass" placeholder="Kosongkan jika open / isi password baru" />
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="on" onclick="saveCustomWifi(false)">Simpan Lokal</button>
+        <button onclick="saveCustomWifi(true)">Simpan &amp; Kirim SET_WIFI</button>
       </div>
     </div>
 
@@ -381,6 +405,8 @@
     ipEsp2: "192.168.1.222",
     ipEsp1: "192.168.1.111",
     ipEsp3: "192.168.1.118",
+    wifiSsid: "IOT",
+    wifiPass: "yukliwon",
     extraNodes: []
   };
 
@@ -408,370 +434,11 @@
 
   function loadConfig() {
     try {
-      const saved = JSON.parse(localStorage.getItem("iot_tablet_dash_cfg_v2"));
+      const saved = JSON.parse(localStorage.getItem("iot_tablet_dash_cfg_v3"));
       if (saved && saved.ipEsp2 && saved.ipEsp1) {
         return {
           ipEsp2: saved.ipEsp2,
           ipEsp1: saved.ipEsp1,
           ipEsp3: saved.ipEsp3 || DEFAULT_CFG.ipEsp3,
-          extraNodes: Array.isArray(saved.extraNodes) ? saved.extraNodes : []
-        };
-      }
-    } catch (e) {}
-    return { ...DEFAULT_CFG };
-  }
-
-  function persistConfig() {
-    localStorage.setItem("iot_tablet_dash_cfg_v2", JSON.stringify(config));
-    applyConfigToUI();
-  }
-
-  function applyConfigToUI() {
-    document.getElementById("cfg-ip-esp2").value = config.ipEsp2;
-    document.getElementById("cfg-ip-esp1").value = config.ipEsp1;
-    document.getElementById("cfg-ip-esp3").value = config.ipEsp3;
-
-    document.getElementById("lbl-ip-esp2").textContent = config.ipEsp2;
-    document.getElementById("lbl-ip-esp1").textContent = config.ipEsp1;
-    document.getElementById("lbl-ip-esp3").textContent = config.ipEsp3;
-
-    document.getElementById("link-esp2-web").href = "http://" + config.ipEsp2 + "/status";
-    document.getElementById("link-esp1-web").href = "http://" + config.ipEsp1 + "/";
-    document.getElementById("link-esp3-web").href = "http://" + config.ipEsp3 + "/";
-
-    renderExtraNodesManager();
-    renderExtraNodeCards();
-  }
-
-  function saveMainIps() {
-    const ip2 = document.getElementById("cfg-ip-esp2").value.trim();
-    const ip1 = document.getElementById("cfg-ip-esp1").value.trim();
-    const ip3 = document.getElementById("cfg-ip-esp3").value.trim();
-    if (ip2) config.ipEsp2 = ip2;
-    if (ip1) config.ipEsp1 = ip1;
-    if (ip3) config.ipEsp3 = ip3;
-    persistConfig();
-    pollAll();
-  }
-
-  function resetMainIps() {
-    config = { ...DEFAULT_CFG, extraNodes: config.extraNodes };
-    persistConfig();
-    pollAll();
-  }
-
-  function addExtraNode() {
-    const name = document.getElementById("new-node-name").value.trim();
-    const url = document.getElementById("new-node-url").value.trim();
-    if (!name || !url) return;
-    config.extraNodes.push({ id: "node_" + Date.now(), name, url });
-    document.getElementById("new-node-name").value = "";
-    document.getElementById("new-node-url").value = "";
-    persistConfig();
-    pollExtraNodes();
-  }
-
-  function removeExtraNode(id) {
-    config.extraNodes = config.extraNodes.filter(n => n.id !== id);
-    persistConfig();
-  }
-
-  function renderExtraNodesManager() {
-    const box = document.getElementById("extra-nodes-manager");
-    if (!config.extraNodes.length) {
-      box.innerHTML = '<div style="font-size:0.82rem;color:var(--muted);">Belum ada node tambahan.</div>';
-      return;
-    }
-    box.innerHTML = config.extraNodes.map(n => `
-      <div class="node-item">
-        <div>
-          <strong style="font-size:0.9rem;">${escapeHtml(n.name)}</strong>
-          <div style="font-size:0.78rem;color:var(--muted);font-family:monospace;">${escapeHtml(n.url)}</div>
-        </div>
-        <button class="off" style="flex:0 0 auto;padding:6px 10px;font-size:0.8rem;" onclick="removeExtraNode('${n.id}')">Hapus</button>
-      </div>
-    `).join("");
-  }
-
-  function renderExtraNodeCards() {
-    const grid = document.getElementById("main-grid");
-    document.querySelectorAll(".extra-card").forEach(el => el.remove());
-
-    config.extraNodes.forEach(n => {
-      const card = document.createElement("div");
-      card.className = "card extra-card";
-      card.id = "card_" + n.id;
-      const baseUrl = n.url.replace(/\/(status|data|json).*$/i, "/");
-      card.innerHTML = `
-        <div>
-          <div class="card-header">
-            <div>
-              <h2>${escapeHtml(n.name)}</h2>
-              <div class="sub-ip">${escapeHtml(n.url)}</div>
-            </div>
-            <span id="badge_${n.id}" class="pill warn">MEMUAT</span>
-          </div>
-          <div id="body_${n.id}" class="metrics" style="margin-top:14px;">
-            <div class="metric"><span>Status</span><strong>Menunggu data...</strong></div>
-          </div>
-        </div>
-        <div class="btn-row">
-          <a class="btn sec" href="${escapeHtml(baseUrl)}" target="_blank">Buka Web Perangkat</a>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  async function fetchWithTimeout(url, timeoutMs = 2200) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return await res.json();
-    } catch (err) {
-      clearTimeout(timer);
-      throw err;
-    }
-  }
-
-  function applyStatusPayload(d, sourceLabel) {
-    if (!d || typeof d !== "object") return;
-    const level = Number(d.level ?? d.pct ?? 0);
-    const dist = Number(d.distance ?? 0);
-    const rawDist = Number(d.raw_distance ?? dist);
-    const pumpOn = Boolean(d.pump_on ?? (d.pump === "ON"));
-    const mode = String(d.mode ?? "AUTO");
-    const buzzer = String(d.buzzer ?? "OFF");
-    const esp1Seen = Boolean(d.esp1_seen ?? d.online_esp1 ?? false);
-    const esp1Age = Number(d.esp1_age ?? 0);
-
-    appState = { mode, pump: pumpOn ? "ON" : "OFF", buzzer };
-
-    document.getElementById("sub-source").textContent = `Sumber: ${sourceLabel} • ESP1 • ESP2 • ESP3`;
-    document.getElementById("hdr-time").textContent = d.time || "--:--";
-    document.getElementById("esp2-level").textContent = level + "%";
-    document.getElementById("tank-fill").style.height = Math.max(0, Math.min(100, level)) + "%";
-    document.getElementById("esp2-dist").textContent = dist.toFixed(1) + " cm";
-    document.getElementById("esp2-buzzer").textContent = buzzer;
-    document.getElementById("esp2-rssi").textContent = (d.rssi !== undefined ? d.rssi + " dBm" : "- dBm");
-
-    const pBadge = document.getElementById("esp2-pump");
-    pBadge.textContent = "Pompa: " + (pumpOn ? "NYALA" : "MATI");
-    pBadge.className = "pill " + (pumpOn ? "ok" : "muted");
-
-    const mBadge = document.getElementById("esp2-mode");
-    mBadge.textContent = "Mode: " + mode;
-    mBadge.className = "pill " + (mode === "AUTO" ? "ok" : "warn");
-
-    const isManual = (mode === "MANUAL");
-    document.getElementById("btn-on").disabled = !isManual;
-    document.getElementById("btn-off").disabled = !isManual;
-
-    document.getElementById("esp1-raw-via-esp2").textContent = rawDist.toFixed(2) + " cm";
-    const e1State = document.getElementById("esp1-state");
-    if (!esp1Seen) {
-      e1State.textContent = "OFFLINE";
-      e1State.className = "pill danger";
-      document.getElementById("esp1-age").textContent = "Belum ada paket";
-    } else if (esp1Age <= 45) {
-      e1State.textContent = `ONLINE (${esp1Age}s)`;
-      e1State.className = "pill ok";
-      document.getElementById("esp1-age").textContent = esp1Age + " detik lalu";
-    } else {
-      e1State.textContent = `STALE (${esp1Age}s)`;
-      e1State.className = "pill warn";
-      document.getElementById("esp1-age").textContent = esp1Age + " detik lalu";
-    }
-  }
-
-  window.updateMenaraAirStatus = function (payload) {
-    try {
-      const obj = typeof payload === "string" ? JSON.parse(payload) : payload;
-      applyStatusPayload(obj, "Hook");
-    } catch (e) {
-      logMsg("Hook invalid: " + e.message);
-    }
-  };
-
-  async function sendCmd(cmd) {
-    const payload = { cmd };
-    window.dispatchEvent(new CustomEvent("menaraair:cmd", { detail: payload }));
-
-    if (location.protocol !== "https:") {
-      try {
-        const res = await fetch("http://" + config.ipEsp2 + "/cmd", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          logMsg(`CMD ${cmd} -> HTTP OK`);
-          setTimeout(pollEsp2, 300);
-          return;
-        }
-      } catch (e) {
-        logMsg(`CMD ${cmd} HTTP gagal: ${e.message}`);
-      }
-    }
-
-    if (mqttClient && mqttClient.connected) {
-      mqttClient.publish(TOPIC_CMD, JSON.stringify(payload), { qos: 1 });
-      logMsg(`CMD ${cmd} -> MQTT WSS`);
-    } else {
-      logMsg(`CMD ${cmd} tidak terkirim (HTTP/MQTT offline)`);
-    }
-  }
-
-  async function setMode(mode) {
-    await sendCmd(mode === "MANUAL" ? "MODE_MANUAL" : "MODE_AUTO");
-  }
-
-  async function pollEsp2() {
-    const badge = document.getElementById("esp2-conn");
-    const globalBadge = document.getElementById("global-status");
-
-    if (location.protocol === "https:") {
-      badge.textContent = "HTTPS MODE";
-      badge.className = "pill warn";
-      if (Date.now() - lastHttpOkMs > 8000) {
-        globalBadge.textContent = "MQTT / CLOUD";
-        globalBadge.className = "pill warn";
-      }
-      return;
-    }
-
-    try {
-      const d = await fetchWithTimeout("http://" + config.ipEsp2 + "/status", 2200);
-      lastHttpOkMs = Date.now();
-      badge.textContent = "HTTP 200";
-      badge.className = "pill ok";
-      globalBadge.textContent = "SISTEM AKTIF";
-      globalBadge.className = "pill ok";
-      applyStatusPayload(d, "Lokal HTTP");
-    } catch (e) {
-      badge.textContent = "OFFLINE";
-      badge.className = "pill danger";
-      globalBadge.textContent = "ESP2 OFFLINE";
-      globalBadge.className = "pill danger";
-    }
-  }
-
-  async function pollEsp1Direct() {
-    const stEl = document.getElementById("esp1-direct-status");
-    const distEl = document.getElementById("esp1-direct-dist");
-    if (location.protocol === "https:") {
-      stEl.textContent = "Lewati (HTTPS)";
-      distEl.textContent = "Via ESP2";
-      return;
-    }
-    try {
-      const d = await fetchWithTimeout("http://" + config.ipEsp1 + "/data", 1200);
-      stEl.textContent = "Online";
-      distEl.textContent = Number(d.jarak ?? d.distance ?? 0).toFixed(2) + " cm";
-    } catch (e) {
-      stEl.textContent = "Offline / Lepas";
-      distEl.textContent = "Via ESP2";
-    }
-  }
-
-  async function pollEsp3Direct() {
-    const badge = document.getElementById("esp3-state");
-    const stEl = document.getElementById("esp3-direct-status");
-    if (location.protocol === "https:") {
-      badge.textContent = "LOKAL ONLY";
-      badge.className = "pill muted";
-      stEl.textContent = "Cek di LAN";
-      return;
-    }
-    try {
-      await fetchWithTimeout("http://" + config.ipEsp3 + "/status", 1200);
-      badge.textContent = "ONLINE";
-      badge.className = "pill ok";
-      stEl.textContent = "Terjangkau";
-    } catch (e) {
-      badge.textContent = "STANDBY";
-      badge.className = "pill muted";
-      stEl.textContent = "Belum ada HTTP";
-    }
-  }
-
-  async function pollExtraNodes() {
-    if (location.protocol === "https:") return;
-    for (const n of config.extraNodes) {
-      const badge = document.getElementById("badge_" + n.id);
-      const body = document.getElementById("body_" + n.id);
-      if (!badge || !body) continue;
-      try {
-        const data = await fetchWithTimeout(n.url, 1800);
-        badge.textContent = "ONLINE";
-        badge.className = "pill ok";
-        const entries = Object.entries(data).slice(0, 6);
-        body.innerHTML = entries.map(([k, v]) => `
-          <div class="metric">
-            <span>${escapeHtml(k)}</span>
-            <strong>${escapeHtml(typeof v === "object" ? JSON.stringify(v) : String(v))}</strong>
-          </div>
-        `).join("");
-      } catch (e) {
-        badge.textContent = "OFFLINE";
-        badge.className = "pill danger";
-      }
-    }
-  }
-
-  function initMqttFallback() {
-    if (typeof mqtt === "undefined") return;
-    const badge = document.getElementById("mqtt-status");
-    mqttClient = mqtt.connect(MQTT_WSS_URL, MQTT_OPTS);
-
-    mqttClient.on("connect", () => {
-      badge.textContent = "MQTT: OK";
-      badge.className = "pill ok";
-      mqttClient.subscribe(TOPIC_STATUS, { qos: 1 });
-      logMsg("MQTT WSS terhubung ke EMQX.");
-    });
-    mqttClient.on("reconnect", () => {
-      badge.textContent = "MQTT: RETRY";
-      badge.className = "pill warn";
-    });
-    mqttClient.on("offline", () => {
-      badge.textContent = "MQTT: OFF";
-      badge.className = "pill muted";
-    });
-    mqttClient.on("message", (topic, msg) => {
-      if (topic !== TOPIC_STATUS) return;
-      if (location.protocol !== "https:" && Date.now() - lastHttpOkMs < 5000) return;
-      try {
-        const d = JSON.parse(msg.toString());
-        document.getElementById("global-status").textContent = "MQTT AKTIF";
-        document.getElementById("global-status").className = "pill ok";
-        applyStatusPayload(d, "MQTT WSS");
-      } catch (e) {}
-    });
-  }
-
-  function pollAll() {
-    pollEsp2();
-    pollEsp1Direct();
-    pollEsp3Direct();
-    pollExtraNodes();
-  }
-
-  applyConfigToUI();
-  initMqttFallback();
-  pollAll();
-  setInterval(pollAll, 3000);
-</script>
-</body>
-</html>
+          wifiSsid: saved.wifiSsid || DEFAULT_CFG.wifiSsid,
+          wifiPass: saved.wifiPass ?? DEFAULT_CFG.wifiPass,
