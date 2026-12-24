@@ -7,718 +7,783 @@
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
-      --bg: #070d19;
-      --card: #0e172a;
-      --card2: #142038;
-      --border: #223558;
-      --text: #e6eefc;
-      --muted: #8ea3c7;
-      --ok: #16a34a;
-      --bad: #dc2626;
-      --warn: #d97706;
-      --blue: #0284c7;
+      --bg: #07111f;
+      --panel: rgba(13, 29, 51, 0.88);
+      --panel-2: rgba(18, 39, 68, 0.85);
+      --border: rgba(56, 189, 248, 0.18);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text: #e6f0ff;
+      --muted: #8aa4c7;
+      --cyan: #38bdf8;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      padding: 18px 16px 28px;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 80% 10%, rgba(34, 197, 94, 0.08), transparent 32%),
+        var(--bg);
       color: var(--text);
-      padding: 12px;
+      min-height: 100vh;
     }
-    .wrap {
-      max-width: 1920px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .wrap { max-width: 1260px; margin: 0 auto; }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 18px; }
+    .header h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--cyan);
     }
-    .card {
-      background: var(--card);
+    .header .sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Collapsible status box below Sumber */
+    .status-drawer {
+      margin: 10px auto 0;
+      max-width: 680px;
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      padding: 6px 10px 8px;
+      backdrop-filter: blur(10px);
     }
-    .topbar {
+    .status-drawer-top {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 6px;
     }
-    .brand-title { font-size: 1.05rem; font-weight: 800; color: #38bdf8; }
-    .brand-sub { font-size: .78rem; color: var(--muted); }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .chip {
-      font-size: .72rem;
+    .drawer-toggle {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 4px 9px;
+      cursor: pointer;
+      padding: 2px 8px;
       border-radius: 999px;
-      border: 1px solid transparent;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
     }
-    .ok { background: rgba(22, 163, 74, .18); color: #4ade80; border-color: rgba(74, 222, 128, .35); }
-    .bad { background: rgba(220, 38, 38, .20); color: #f87171; border-color: rgba(248, 113, 113, .35); }
-    .warn { background: rgba(217, 119, 6, .20); color: #fbbf24; border-color: rgba(251, 191, 36, .35); }
-    .info { background: rgba(2, 132, 199, .20); color: #7dd3fc; border-color: rgba(125, 211, 252, .35); }
+    .drawer-toggle:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+    .status-drawer.collapsed .status-pills { display: none; }
+    .status-drawer.collapsed { padding-bottom: 6px; }
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+    }
 
-    .nodes-3 {
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      background: currentColor;
+    }
+    .b-ok { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.55); color: #86efac; }
+    .b-warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; }
+    .b-err { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    .b-cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border-soft);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { filter: brightness(1.12); }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-green { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #22c55e; color: #f0fdf4; }
+    .btn-red { background: linear-gradient(180deg, rgba(185,28,28,.9), rgba(153,27,27,.92)); border-color: rgba(248,113,113,.65); color: #fef2f2; }
+    .btn-blue { background: linear-gradient(180deg, #0284c7, #0369a1); border-color: #38bdf8; color: #f0f9ff; }
+    .btn-mode-auto { background: rgba(3, 105, 161, 0.42); border-color: #38bdf8; color: #e0f2fe; }
+    .btn-mode-manual { background: rgba(217, 119, 6, 0.35); border-color: #f59e0b; color: #fef3c7; }
+    .btn-json {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      font-family: ui-monospace, Consolas, monospace;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      cursor: pointer;
+    }
+    .btn-json:hover { filter: brightness(1.2); }
+
+    /* Layout */
+    .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 14px;
     }
-    .head {
+    @media (max-width: 980px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .card-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+      margin-bottom: 12px;
     }
-    .title { font-weight: 700; font-size: .95rem; }
-    .sub { color: var(--muted); font-size: .76rem; font-family: ui-monospace, monospace; }
+    .card-title { font-weight: 700; font-size: 0.98rem; }
+    .card-ip { font-size: 0.79rem; color: var(--muted); margin-top: 2px; }
 
+    /* ESP2 Tank Block */
     .tank-row {
       display: flex;
-      gap: 12px;
+      gap: 14px;
       align-items: center;
-      background: var(--card2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
+      margin-bottom: 12px;
     }
-    .tank-bar {
-      width: 48px;
-      height: 92px;
-      border: 2px solid #38bdf8;
-      border-radius: 8px;
-      padding: 2px;
-      display: flex;
-      align-items: flex-end;
-      background: #080f1d;
+    .tank-box {
+      width: 64px;
+      height: 112px;
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(6,16,29,0.95), rgba(9,24,44,0.95));
       flex-shrink: 0;
+      box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.14);
     }
     .tank-fill {
-      width: 100%;
-      border-radius: 5px;
-      background: linear-gradient(180deg, #38bdf8, #0284c7);
-      transition: height .3s ease;
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 22%, #0284c7 100%);
+      transition: height 0.35s ease;
     }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .tile {
-      background: var(--card2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+    .tank-meta {
+      flex: 1;
       min-width: 0;
     }
-    .tile .l { font-size: .7rem; color: var(--muted); }
-    .tile .v {
-      font-size: .92rem;
+    .level-big { font-size: 1.85rem; font-weight: 800; line-height: 1.08; }
+    .meta-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .dist-sub { font-size: 0.83rem; color: var(--muted); }
+    .mode-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.83rem;
       font-weight: 700;
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      color: var(--cyan);
+      margin-top: 4px;
     }
-
-    .btns-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-    button, input { font: inherit; }
-    button {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-weight: 700;
-      font-size: .84rem;
-      color: #fff;
-      background: var(--card2);
-      cursor: pointer;
+    .spark-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
     }
-    button:active { transform: scale(.98); }
-    .g { background: #15803d; border-color: #22c55e; }
-    .r { background: #b91c1c; border-color: #ef4444; }
-    .b { background: #0369a1; border-color: #38bdf8; }
-    .full { width: 100%; }
-
-    .note {
-      background: var(--card2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: .78rem;
-      color: var(--muted);
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
     }
-
-    label { font-size: .76rem; color: var(--muted); display: block; margin-bottom: 4px; }
-    input {
-      width: 100%;
-      background: var(--card2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: ui-monospace, monospace;
-      font-size: .86rem;
-    }
-
-    pre.log {
-      margin: 0;
-      background: #060b14;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: .78rem;
-      font-family: ui-monospace, monospace;
-      height: 150px;
-      overflow: auto;
-      white-space: pre-wrap;
-    }
-
-    .net-grid {
+    .btn-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 8px;
     }
-    .net-col { display: flex; flex-direction: column; gap: 8px; }
+    @media (max-width: 560px) {
+      .btn-grid-3, .btn-grid-2 { grid-template-columns: 1fr; }
+    }
 
-    details.panel > summary {
-      list-style: none;
+    /* Mini Tiles */
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .mini {
+      background: var(--panel-2);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .mini .k { font-size: 0.72rem; color: var(--muted); }
+    .mini .v { font-size: 0.96rem; font-weight: 700; margin-top: 2px; }
+    .note {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    /* Forms */
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 720px) {
+      .form-grid-3, .form-grid-2 { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: rgba(7, 19, 36, 0.9);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--cyan); }
+
+    /* Collapsibles */
+    .collapsible-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       cursor: pointer;
-      font-weight: 700;
-      font-size: .95rem;
-      color: #38bdf8;
       user-select: none;
     }
-    details.panel > summary::-webkit-details-marker { display: none; }
-    details.panel .body { margin-top: 10px; }
-
-    dialog {
-      width: min(720px, 94vw);
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    dialog::backdrop { background: rgba(0, 0, 0, .65); }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%) translateY(20px);
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid #38bdf8;
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: .82rem;
-      font-weight: 600;
-      opacity: 0;
-      transition: .2s;
-      pointer-events: none;
-      z-index: 60;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    @media (max-width: 1100px) {
-      .nodes-3, .grid-3, .net-grid { grid-template-columns: 1fr; }
-      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .collapsible-body { display: none; margin-top: 12px; }
+    .collapsible.open .collapsible-body { display: block; }
+    .log {
+      background: rgba(5, 12, 23, 0.92);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 100px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card topbar">
-      <div>
-        <div class="brand-title">IoT Command Center</div>
-        <div class="brand-sub">Sumber: MQTT WSS + Auto-LAN · ESP1 · ESP2 · ESP3</div>
-      </div>
-      <div class="chips">
-        <span class="chip bad" id="rxChip">NO RX</span>
-        <span class="chip bad" id="mqttChip">MQTT: --</span>
-        <span class="chip bad" id="ageChip">Data: --</span>
-        <span class="chip info" id="seqChip">Seq: 0</span>
-        <span class="chip info" id="clockChip">Jam ESP2: --:--</span>
-        <button onclick="refreshAll(true)">Refresh</button>
+    <div class="header">
+      <h1>IoT Command Center</h1>
+      <div class="sub">Sumber: MQTT WSS + Auto-LAN · ESP1 · ESP2 · ESP3</div>
+
+      <div id="statusDrawer" class="status-drawer">
+        <div class="status-drawer-top">
+          <button id="drawerToggleBtn" class="drawer-toggle" onclick="toggleStatusDrawer()">Hide ▲</button>
+        </div>
+        <div class="status-pills">
+          <span id="badgeLink" class="badge b-err"><span class="dot"></span>LAN/MQTT: PUTUS</span>
+          <span id="badgeNode" class="badge b-err">ESP2: OFFLINE</span>
+          <span id="badgeSeq" class="badge">Seq: -</span>
+          <span id="badgeClock" class="badge">Jam ESP2: --:--</span>
+          <button class="btn btn-sm" onclick="refreshAll(true)">↻ Refresh</button>
+        </div>
       </div>
     </div>
 
-    <div class="nodes-3">
+    <div class="grid-3">
+      <!-- ESP2 -->
       <div class="card">
-        <div class="head">
+        <div class="card-top">
           <div>
-            <div class="title">ESP2 · Kontrol Pompa &amp; Toren</div>
-            <div class="sub" id="ip2Sub">192.168.1.222</div>
+            <div class="card-title">ESP2 · Kontrol Pompa &amp; Toren</div>
+            <div id="ipEsp2Label" class="card-ip">192.168.1.222</div>
           </div>
-          <span class="chip bad" id="esp2RxChip">NO RX</span>
+          <span id="esp2StateBadge" class="badge b-err">OFFLINE</span>
         </div>
 
         <div class="tank-row">
-          <div class="tank-bar"><div class="tank-fill" id="tankFill" style="height:0%"></div></div>
-          <div>
-            <div style="font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums" id="levelBig">0%</div>
-            <div class="sub" id="distFiltered">Jarak Terfilter: --.- cm</div>
-            <div class="chips" style="margin-top:6px">
-              <span class="chip bad" id="pumpChip">Pompa: MATI</span>
-              <span class="chip ok" id="modeStateChip">Mode: AUTO</span>
+          <div class="tank-box"><div id="tankFill" class="tank-fill"></div></div>
+          <div class="tank-meta">
+            <div id="levelText" class="level-big">--%</div>
+
+            <!-- Baris sejajar: Jarak Terfilter + tombol </> di atas Mode -->
+            <div class="meta-line">
+              <div id="distText" class="dist-sub">Jarak Terfilter: --.- cm</div>
+              <button class="btn-json" title="Buka JSON ESP2" onclick="openJson('esp2')">&lt;/&gt;</button>
+            </div>
+
+            <div class="meta-line">
+              <div>
+                <div id="rssiText" class="dist-sub">RSSI Wi-Fi: - dBm</div>
+                <div id="modeText" class="mode-inline"><span class="dot"></span>Mode: AUTO</div>
+              </div>
+              <div class="spark-wrap">
+                <svg width="78" height="26" viewBox="0 0 78 26" aria-hidden="true">
+                  <polyline id="sparkLine" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,18 20,16 40,14 60,12 78,10" />
+                </svg>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="tile"><div class="l">Buzzer Peringatan</div><div class="v" id="buzVal">OFF</div></div>
-          <div class="tile"><div class="l">RSSI Wi-Fi ESP2</div><div class="v" id="rssiVal">-- dBm</div></div>
-        </div>
-
-        <div class="btns-2">
-          <button id="btnAuto" onclick="sendCmd('MODE_AUTO')">Mode AUTO</button>
-          <button id="btnManual" onclick="sendCmd('MODE_MANUAL')">Mode MANUAL</button>
-          <button class="g" onclick="sendCmd('PUMP_ON')">Pompa ON</button>
-          <button class="r" onclick="sendCmd('PUMP_OFF')">Pompa OFF</button>
-          <button class="r" id="buzBtn" onclick="sendCmd('BUZ_TOGGLE')">Buzzer OFF (Klik ON)</button>
-          <button class="b" onclick="openJson()">JSON ESP2</button>
+        <div class="btn-grid-3">
+          <button id="btnPumpToggle" class="btn btn-red" onclick="togglePump()">Pompa: OFF</button>
+          <button id="btnBuzToggle" class="btn btn-red" onclick="sendCmd('BUZ_TOGGLE')">Buzzer: OFF</button>
+          <button id="btnModeToggle" class="btn btn-mode-auto" onclick="toggleMode()">Mode: AUTO</button>
         </div>
       </div>
 
+      <!-- ESP1 -->
       <div class="card">
-        <div class="head">
+        <div class="card-top">
           <div>
-            <div class="title">ESP1 · Sensor Ultrasonik Menara</div>
-            <div class="sub" id="ip1Sub">192.168.1.111</div>
+            <div class="card-title">ESP1 · Sensor Ultrasonik Menara</div>
+            <div id="ipEsp1Label" class="card-ip">192.168.1.111</div>
           </div>
-          <span class="chip bad" id="esp1Chip">OFFLINE</span>
+          <span id="esp1StateBadge" class="badge b-err">OFFLINE</span>
         </div>
 
-        <div class="grid-4">
-          <div class="tile"><div class="l">Jarak Mentah (via ESP2)</div><div class="v" id="rawDist">--.- cm</div></div>
-          <div class="tile"><div class="l">Update Terakhir ke ESP2</div><div class="v" id="lastUpd">Belum ada</div></div>
-          <div class="tile"><div class="l">Kalibrasi 0% (Dasar)</div><div class="v" id="calEmptyTile">5.0 cm</div></div>
-          <div class="tile"><div class="l">Kalibrasi 100% (Sensor)</div><div class="v" id="calFullTile">25.0 cm</div></div>
+        <div class="mini-grid">
+          <div class="mini"><div class="k">Jarak Mentah (via ESP2)</div><div id="esp1Dist" class="v">--.-- cm</div></div>
+          <div class="mini"><div class="k">Update Terakhir</div><div id="esp1Age" class="v">- detik lalu</div></div>
+          <div class="mini"><div class="k">Kalibrasi 0% (Dasar)</div><div id="calEmptyDisp" class="v">15.0 cm</div></div>
+          <div class="mini"><div class="k">Kalibrasi 100% (Sensor)</div><div id="calFullDisp" class="v">25.0 cm</div></div>
         </div>
 
         <div class="note">
           Aturan AUTO: ≤20% Pompa ON &amp; Buzzer ON, ≥23% Buzzer OFF (reset mute), 100% Pompa OFF.
         </div>
-        <button class="b full" style="margin-top:auto" onclick="refreshAll(true)">Cek Data ESP1</button>
+        <button class="btn btn-blue" style="width:100%;" onclick="openJson('esp1')">Cek Data ESP1</button>
       </div>
 
+      <!-- ESP3 -->
       <div class="card">
-        <div class="head">
+        <div class="card-top">
           <div>
-            <div class="title">ESP3 · Panel Dinding LCD &amp; Tombol</div>
-            <div class="sub" id="ip3Sub">192.168.1.118</div>
+            <div class="card-title">ESP3 · Panel Dinding LCD &amp; Tombol</div>
+            <div id="ipEsp3Label" class="card-ip">192.168.1.118</div>
           </div>
-          <span class="chip ok" id="esp3Chip">UDP SYNC</span>
+          <span class="badge b-cyan">UDP SYNC</span>
         </div>
 
-        <div class="grid-4">
-          <div class="tile"><div class="l">Jalur Komunikasi</div><div class="v">HTTP Lokal → ESP2</div></div>
-          <div class="tile"><div class="l">Sinkron Wi-Fi</div><div class="v">UDP 12345 + EEPROM</div></div>
-          <div class="tile"><div class="l">Fallback AP</div><div class="v">ESP3-Setup</div></div>
-          <div class="tile"><div class="l">Tinggi Toren</div><div class="v" id="calHeightTile">110.0 cm</div></div>
+        <div class="mini-grid">
+          <div class="mini"><div class="k">Jalur Komunikasi</div><div class="v">HTTP Lokal → ESP2</div></div>
+          <div class="mini"><div class="k">Sinkron Wi-Fi</div><div class="v">UDP 12345</div></div>
+          <div class="mini"><div class="k">LCD 1602 I2C</div><div class="v">4 Mode Teks</div></div>
+          <div class="mini"><div class="k">Tinggi Toren</div><div id="calHeightDisp" class="v">110.0 cm</div></div>
         </div>
 
         <div class="note">
-          Menerima SET_WIFI otomatis dari broadcast UDP ESP2 dan menyimpan ke EEPROM.
+          Menerima SET_CAL &amp; SET_WIFI otomatis dari broadcast UDP ESP2 dan menyimpan ke EEPROM.
         </div>
-        <button class="b full" style="margin-top:auto" onclick="openEsp3()">Buka IP ESP3</button>
+        <button class="btn btn-blue" style="width:100%;" onclick="openNodeUrl('esp3')">Buka IP ESP3</button>
       </div>
     </div>
 
+    <!-- Kalibrasi -->
     <div class="card">
-      <div class="head">
-        <div class="title">Kalibrasi Toren (Default Persisten Setelah Restart)</div>
-        <span class="chip info" id="calHint">0%: 5cm dasar (110cm) · 100%: 25cm</span>
+      <div class="card-top">
+        <div class="card-title">Kalibrasi Toren (Persisten di NVS / EEPROM)</div>
+        <span id="calHint" class="badge b-cyan">0%: 15cm · 100%: 25cm</span>
       </div>
-      <div class="grid-3">
-        <div><label>Tinggi Toren Total (cm):</label><input id="calH" type="number" step="0.1" value="110" /></div>
-        <div><label>Toren dari dasar (0% - cm):</label><input id="calEmpty" type="number" step="0.1" value="5" /></div>
-        <div><label>Toren Dari Sensor (100% - cm):</label><input id="calFull" type="number" step="0.1" value="25" /></div>
+      <div class="form-grid-3">
+        <div><label for="calH">Tinggi Toren Total (cm)</label><input id="calH" type="number" step="0.5" value="110" /></div>
+        <div><label for="calE">Toren dari dasar (0% - cm)</label><input id="calE" type="number" step="0.5" value="15" /></div>
+        <div><label for="calF">Toren dari sensor (100% - cm)</label><input id="calF" type="number" step="0.5" value="25" /></div>
       </div>
-      <div class="btns-2">
-        <button class="g" onclick="saveCal()">Simpan &amp; Kirim Kalibrasi</button>
-        <button onclick="resetCal()">Reset 110 / 5 / 25</button>
+      <div class="btn-grid-2">
+        <button class="btn btn-green" onclick="saveCal()">Simpan &amp; Kirim Kalibrasi</button>
+        <button class="btn" onclick="resetCalDefault()">Reset 110 / 15 / 25</button>
       </div>
     </div>
 
-    <div class="card">
-      <div class="head">
-        <div class="title">Log Koneksi &amp; Perintah</div>
-        <button onclick="el('log').textContent=''">Bersihkan</button>
-      </div>
-      <pre class="log" id="log">Memulai dashboard...</pre>
-    </div>
-
-    <div class="card">
-      <details class="panel" open>
-        <summary>▼ Pengaturan IP Node &amp; Sinkronisasi Wi-Fi</summary>
-        <div class="body net-grid">
-          <div class="net-col">
-            <div><label>IP ESP2:</label><input id="ip2" value="192.168.1.222" /></div>
-            <div><label>IP ESP1:</label><input id="ip1" value="192.168.1.111" /></div>
-            <div><label>IP ESP3:</label><input id="ip3" value="192.168.1.118" /></div>
-            <button class="g full" onclick="saveIps()">Simpan IP</button>
-          </div>
-          <div class="net-col">
-            <div><label>SSID Wi-Fi:</label><input id="ssid" value="IOT" /></div>
-            <div><label>Password Wi-Fi:</label><input id="pass" type="password" value="yukliwon" /></div>
-            <button class="b full" style="margin-top:auto" onclick="sendSetWifi()">Kirim SET_WIFI (Semua ESP)</button>
-          </div>
+    <!-- Log (Hide/Open) -->
+    <div id="secLog" class="card collapsible">
+      <div class="collapsible-head" onclick="toggleSection('secLog')">
+        <div class="card-title">Log Koneksi &amp; Perintah</div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn btn-sm" onclick="event.stopPropagation(); clearLog()">Bersihkan</button>
+          <span id="tgl-secLog" class="badge btn-sm">Buka</span>
         </div>
-      </details>
+      </div>
+      <div class="collapsible-body">
+        <div id="logBox" class="log">Memulai dashboard...</div>
+      </div>
+    </div>
+
+    <!-- Pengaturan IP & Wi-Fi (Hide/Open) -->
+    <div id="secCfg" class="card collapsible">
+      <div class="collapsible-head" onclick="toggleSection('secCfg')">
+        <div class="card-title">Pengaturan IP Node &amp; Sinkronisasi Wi-Fi</div>
+        <span id="tgl-secCfg" class="badge btn-sm">Buka</span>
+      </div>
+      <div class="collapsible-body">
+        <div class="form-grid-2">
+          <div><label for="ipEsp2">IP ESP2</label><input id="ipEsp2" value="192.168.1.222" /></div>
+          <div><label for="ssidInput">SSID Wi-Fi</label><input id="ssidInput" value="IOT" /></div>
+          <div><label for="ipEsp1">IP ESP1</label><input id="ipEsp1" value="192.168.1.111" /></div>
+          <div><label for="passInput">Password Wi-Fi</label><input id="passInput" type="password" value="yukliwon" /></div>
+          <div><label for="ipEsp3">IP ESP3</label><input id="ipEsp3" value="192.168.1.118" /></div>
+        </div>
+        <div class="btn-grid-2">
+          <button class="btn btn-green" onclick="saveIps()">Simpan IP</button>
+          <button class="btn btn-blue" onclick="sendWifiSync()">Kirim SET_WIFI (Semua ESP)</button>
+        </div>
+      </div>
     </div>
   </div>
-
-  <div class="toast" id="toast"></div>
-  <dialog id="jsonDlg">
-    <div class="head">
-      <strong>Respons JSON ESP2</strong>
-      <button onclick="el('jsonDlg').close()">Tutup</button>
-    </div>
-    <pre class="log" id="jsonPre" style="height:55vh;margin-top:10px">{}</pre>
-  </dialog>
 
   <script>
     const MQTT_WSS_URL = "wss://broker.emqx.io:8084/mqtt";
     const TOPIC_STATUS = "menaraair/esp2/status";
+    const TOPIC_STATE  = "menaraair/esp2/state";
     const TOPIC_CMD    = "menaraair/esp2/cmd";
     const TOPIC_CAL    = "menaraair/esp2/cal";
     const TOPIC_WIFI   = "menaraair/esp2/wifi";
-    const STALE_SEC    = 90;
-    const LAN_PROBE_MS = 1500;
-    const CLIENT_ID    = "web-menara-" + Math.random().toString(16).slice(2, 8);
+    const STALE_SEC    = 25;
 
-    let client = null, lastJson = {}, lastPayloadMs = 0;
-    let mqttOk = false, lanOk = false, lanFailStreak = 0;
-    let lastLanProbeMs = 0, optimisticUntilMs = 0, optimisticMode = "";
-    let activeTransport = "OFFLINE";
+    let mqttClient = null;
+    let mqttConnected = false;
+    let lanConnected = false;
+    let lwtOnline = false;
+    let lastPayloadMs = 0;
+    let latestStatus = null;
+    let levelHistory = [58, 60, 59, 61, 62];
 
-    const el = (id) => document.getElementById(id);
-
-    function logMsg(m) {
-      const t = new Date().toTimeString().slice(0, 8);
-      el("log").textContent = `[${t}] ${m}\n` + el("log").textContent;
-    }
-    function toast(m) {
-      const t = el("toast");
-      t.textContent = m;
-      t.classList.add("show");
-      clearTimeout(toast._tm);
-      toast._tm = setTimeout(() => t.classList.remove("show"), 2200);
-    }
-    function chip(id, txt, cls) {
-      const c = el(id);
-      c.textContent = txt;
-      c.className = "chip " + cls;
+    function toggleStatusDrawer() {
+      const box = document.getElementById("statusDrawer");
+      const btn = document.getElementById("drawerToggleBtn");
+      box.classList.toggle("collapsed");
+      btn.textContent = box.classList.contains("collapsed") ? "Show ▼" : "Hide ▲";
     }
 
-    function syncTransportChips() {
-      if (lanOk) {
-        activeTransport = "LAN";
-        chip("rxChip", "LAN OK", "ok");
-        chip("esp2RxChip", "LAN OK", "ok");
-      } else if (mqttOk) {
-        activeTransport = "CLOUD";
-        chip("rxChip", "WSS OK", "ok");
-        chip("esp2RxChip", "WSS OK", "ok");
-      } else {
-        activeTransport = "OFFLINE";
-        chip("rxChip", "NO RX", "bad");
-        chip("esp2RxChip", "NO RX", "bad");
-      }
+    function toggleSection(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle("open");
+      const lbl = document.getElementById("tgl-" + id);
+      if (lbl) lbl.textContent = el.classList.contains("open") ? "Tutup" : "Buka";
+    }
+
+    function logMsg(msg) {
+      const box = document.getElementById("logBox");
+      const now = new Date().toTimeString().slice(0, 8);
+      box.textContent += `\n[${now}] ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById("logBox").textContent = "Log dibersihkan.";
+    }
+
+    function getIps() {
+      return {
+        esp1: (document.getElementById("ipEsp1").value || "192.168.1.111").trim(),
+        esp2: (document.getElementById("ipEsp2").value || "192.168.1.222").trim(),
+        esp3: (document.getElementById("ipEsp3").value || "192.168.1.118").trim(),
+      };
+    }
+
+    function saveIps() {
+      const ips = getIps();
+      localStorage.setItem("menara_ips", JSON.stringify(ips));
+      document.getElementById("ipEsp1Label").textContent = ips.esp1;
+      document.getElementById("ipEsp2Label").textContent = ips.esp2;
+      document.getElementById("ipEsp3Label").textContent = ips.esp3;
+      logMsg(`IP disimpan: ${ips.esp1} / ${ips.esp2} / ${ips.esp3}`);
     }
 
     function loadSavedIps() {
-      const s = JSON.parse(localStorage.getItem("menara_ips") || "{}");
-      el("ip2").value = s.ip2 || "192.168.1.222";
-      el("ip1").value = s.ip1 || "192.168.1.111";
-      el("ip3").value = s.ip3 || "192.168.1.118";
-      syncIpLabels();
-    }
-    function syncIpLabels() {
-      el("ip2Sub").textContent = el("ip2").value.trim();
-      el("ip1Sub").textContent = el("ip1").value.trim();
-      el("ip3Sub").textContent = el("ip3").value.trim();
-    }
-    function saveIps() {
-      localStorage.setItem("menara_ips", JSON.stringify({
-        ip2: el("ip2").value.trim(),
-        ip1: el("ip1").value.trim(),
-        ip3: el("ip3").value.trim()
-      }));
-      syncIpLabels();
-      lanFailStreak = 0;
-      toast("IP disimpan");
-      logMsg("IP node disimpan.");
-      probeLan(true);
-    }
-    function openEsp3() {
-      window.open(`http://${el("ip3").value.trim()}`, "_blank");
-    }
-
-    function renderOffline() {
-      chip("esp1Chip", "OFFLINE", "bad");
-      chip("pumpChip", "Pompa: --", "bad");
-      chip("ageChip", "Data: --", "bad");
-      el("levelBig").textContent = "0%";
-      el("tankFill").style.height = "0%";
-      el("distFiltered").textContent = "Jarak Terfilter: --.- cm";
-      el("rawDist").textContent = "--.- cm";
-      el("lastUpd").textContent = "Belum ada";
-      el("buzVal").textContent = "--";
-      el("rssiVal").textContent = "-- dBm";
-    }
-
-    function renderStatus(d, viaLabel) {
-      lastJson = d;
-      lastPayloadMs = Date.now();
-      const age = Number(d.esp1_age ?? 9999);
-      const seen = Boolean(d.esp1_seen);
-      const stale = !seen || age > STALE_SEC;
-
-      el("seqChip").textContent = `Seq: ${d.seq ?? 0}`;
-      el("clockChip").textContent = `Jam ESP2: ${d.time || "--:--"}`;
-      chip("ageChip", `Data: 0s (${viaLabel})`, stale ? "warn" : "ok");
-
-      const pumpOn = Boolean(d.pump_on);
-      chip("pumpChip", pumpOn ? "Pompa: ON" : "Pompa: MATI", pumpOn ? "ok" : "bad");
-
-      let mode = String(d.mode || "AUTO").toUpperCase();
-      if (optimisticMode && Date.now() < optimisticUntilMs) {
-        if (mode === optimisticMode) optimisticMode = "";
-        else mode = optimisticMode;
-      }
-      chip("modeStateChip", `Mode: ${mode}`, mode === "MANUAL" ? "warn" : "ok");
-
-      const buzOn = Boolean(d.buzzer_on);
-      el("buzVal").textContent = buzOn ? "ON" : (d.buzzer_muted ? "OFF (MUTED)" : "OFF");
-      el("buzBtn").textContent = buzOn ? "Mute Buzzer" : "Buzzer OFF (Klik ON)";
-      el("rssiVal").textContent = `${d.rssi ?? "--"} dBm`;
-
-      if (stale) {
-        chip("esp1Chip", seen ? `STALE (${age}s)` : "OFFLINE", "bad");
-        el("levelBig").textContent = "0%";
-        el("tankFill").style.height = "0%";
-        el("distFiltered").textContent = `Jarak Terfilter: ${seen ? Number(d.distance ?? 0).toFixed(1) : "--.-"} cm`;
-        el("rawDist").textContent = seen ? `${Number(d.distance ?? 0).toFixed(2)} cm` : "--.- cm";
-        el("lastUpd").textContent = seen ? `${age} detik lalu` : "Belum ada";
-      } else {
-        const lvl = Math.max(0, Math.min(100, Number(d.level ?? 0)));
-        chip("esp1Chip", `ONLINE (${age}s)`, "ok");
-        el("levelBig").textContent = `${lvl}%`;
-        el("tankFill").style.height = `${lvl}%`;
-        el("distFiltered").textContent = `Jarak Terfilter: ${Number(d.distance ?? 0).toFixed(1)} cm`;
-        el("rawDist").textContent = `${Number(d.distance ?? 0).toFixed(2)} cm`;
-        el("lastUpd").textContent = `${age} detik lalu`;
-      }
-
-      if (d.cal_height !== undefined) {
-        el("calHeightTile").textContent = `${Number(d.cal_height).toFixed(1)} cm`;
-        el("calEmptyTile").textContent = `${Number(d.cal_empty).toFixed(1)} cm`;
-        el("calFullTile").textContent = `${Number(d.cal_full).toFixed(1)} cm`;
-        el("calHint").textContent = `0%: ${d.cal_empty}cm dasar (${d.cal_height}cm) · 100%: ${d.cal_full}cm`;
-        if (document.activeElement?.tagName !== "INPUT") {
-          el("calH").value = d.cal_height;
-          el("calEmpty").value = d.cal_empty;
-          el("calFull").value = d.cal_full;
-        }
-      }
-    }
-
-    async function fetchLanStatus(timeoutMs = LAN_PROBE_MS) {
-      const ctrl = new AbortController();
-      const tm = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const res = await fetch(`http://${el("ip2").value.trim()}/status`, {
-          signal: ctrl.signal,
-          cache: "no-store",
-          mode: "cors"
-        });
-        if (!res.ok) throw new Error(res.status);
-        const data = await res.json();
-        lanOk = true;
-        lanFailStreak = 0;
-        syncTransportChips();
-        renderStatus(data, "LAN");
-        return true;
-      } catch {
-        lanOk = false;
-        lanFailStreak = Math.min(lanFailStreak + 1, 6);
-        syncTransportChips();
-        return false;
-      } finally {
-        clearTimeout(tm);
-      }
+        const raw = localStorage.getItem("menara_ips");
+        if (!raw) return;
+        const ips = JSON.parse(raw);
+        if (ips.esp1) document.getElementById("ipEsp1").value = ips.esp1;
+        if (ips.esp2) document.getElementById("ipEsp2").value = ips.esp2;
+        if (ips.esp3) document.getElementById("ipEsp3").value = ips.esp3;
+        saveIps();
+      } catch (_) {}
     }
 
-    async function probeLan(manual = false) {
-      lastLanProbeMs = Date.now();
-      const ok = await fetchLanStatus(LAN_PROBE_MS);
-      if (ok) {
-        if (manual) toast("Terhubung via LAN lokal");
+    function setBadge(el, text, cls, withDot = false) {
+      el.className = `badge ${cls}`;
+      el.innerHTML = withDot ? `<span class="dot"></span>${text}` : text;
+    }
+
+    function updateSparkline(val) {
+      levelHistory.push(Math.max(0, Math.min(100, val)));
+      if (levelHistory.length > 12) levelHistory.shift();
+      const max = Math.max(...levelHistory, 100);
+      const min = Math.min(...levelHistory, 0);
+      const span = Math.max(10, max - min);
+      const pts = levelHistory.map((v, i) => {
+        const x = (i / Math.max(1, levelHistory.length - 1)) * 78;
+        const y = 23 - ((v - min) / span) * 20;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      document.getElementById("sparkLine").setAttribute("points", pts);
+    }
+
+    function updateFreshnessUi() {
+      const linkBadge = document.getElementById("badgeLink");
+      if (lanConnected && mqttConnected) setBadge(linkBadge, "LAN+MQTT: OK", "b-ok", true);
+      else if (mqttConnected) setBadge(linkBadge, "MQTT: OK", "b-ok", true);
+      else if (lanConnected) setBadge(linkBadge, "LAN: OK", "b-ok", true);
+      else setBadge(linkBadge, "LAN/MQTT: PUTUS", "b-err", true);
+
+      const age = lastPayloadMs ? Math.floor((Date.now() - lastPayloadMs) / 1000) : 9999;
+      const isLive = (mqttConnected || lanConnected) && (lanConnected || lwtOnline) && age <= STALE_SEC;
+
+      const nodeBadge = document.getElementById("badgeNode");
+      const esp2Badge = document.getElementById("esp2StateBadge");
+      if (isLive) {
+        setBadge(nodeBadge, `ESP2: LIVE (${age}s)`, "b-ok");
+        setBadge(esp2Badge, "LIVE", "b-ok");
       } else {
-        connectMqtt();
-        if (manual && !mqttOk) toast("LAN tidak terjangkau, cek MQTT");
+        setBadge(nodeBadge, "ESP2: OFFLINE", "b-err");
+        setBadge(esp2Badge, "OFFLINE", "b-err");
+      }
+
+      const esp1Badge = document.getElementById("esp1StateBadge");
+      const s = latestStatus;
+      if (isLive && s && s.esp1_seen && Number(s.esp1_age || 9999) <= 20) {
+        setBadge(esp1Badge, `ONLINE (${s.esp1_age}s)`, "b-ok");
+      } else {
+        setBadge(esp1Badge, "OFFLINE", "b-err");
       }
     }
 
-    async function postSmart(topic, httpPath, bodyObj) {
-      const ip2 = el("ip2").value.trim();
+    function renderStatus(data, source) {
+      latestStatus = data;
+      lastPayloadMs = Date.now();
+      lwtOnline = true;
 
-      if (lanOk || location.protocol === "http:") {
-        const ctrl = new AbortController();
-        const tm = setTimeout(() => ctrl.abort(), 1600);
-        try {
-          const res = await fetch(`http://${ip2}${httpPath}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(bodyObj),
-            signal: ctrl.signal,
-            cache: "no-store",
-            mode: "cors"
-          });
-          if (res.ok) {
-            lanOk = true;
-            lanFailStreak = 0;
-            syncTransportChips();
-            setTimeout(() => fetchLanStatus(1500), 300);
-            return "LAN";
-          }
-        } catch {
-          lanOk = false;
-          syncTransportChips();
-        } finally {
-          clearTimeout(tm);
+      const lvl = Number(data.level ?? 0);
+      const dist = Number(data.distance ?? 0);
+      const h = Number(data.cal_height ?? 110);
+      const e = Number(data.cal_empty ?? 15);
+      const f = Number(data.cal_full ?? 25);
+      const mode = data.mode || "AUTO";
+      const pumpOn = Boolean(data.pump_on);
+
+      document.getElementById("tankFill").style.height = `${Math.max(0, Math.min(100, lvl))}%`;
+      document.getElementById("levelText").textContent = `${lvl}%`;
+      document.getElementById("distText").textContent = `Jarak Terfilter: ${dist.toFixed(1)} cm`;
+      document.getElementById("rssiText").textContent = `RSSI Wi-Fi: ${data.rssi ?? "-"} dBm`;
+
+      const modeText = document.getElementById("modeText");
+      modeText.innerHTML = `<span class="dot"></span>Mode: ${mode}`;
+      modeText.style.color = mode === "AUTO" ? "#38bdf8" : "#f59e0b";
+
+      const btnPump = document.getElementById("btnPumpToggle");
+      btnPump.textContent = pumpOn ? "Pompa: ON" : "Pompa: OFF";
+      btnPump.className = pumpOn ? "btn btn-green" : "btn btn-red";
+
+      const btnBuz = document.getElementById("btnBuzToggle");
+      if (data.buzzer_muted) {
+        btnBuz.textContent = "Buzzer: MUTED";
+        btnBuz.className = "btn btn-blue";
+      } else {
+        btnBuz.textContent = data.buzzer_on ? "Buzzer: ON" : "Buzzer: OFF";
+        btnBuz.className = data.buzzer_on ? "btn btn-green" : "btn btn-red";
+      }
+
+      const btnMode = document.getElementById("btnModeToggle");
+      btnMode.textContent = `Mode: ${mode}`;
+      btnMode.className = mode === "AUTO" ? "btn btn-mode-auto" : "btn btn-mode-manual";
+
+      document.getElementById("esp1Dist").textContent = `${dist.toFixed(2)} cm`;
+      document.getElementById("esp1Age").textContent = `${data.esp1_age ?? "-"} detik lalu`;
+      document.getElementById("calEmptyDisp").textContent = `${e.toFixed(1)} cm`;
+      document.getElementById("calFullDisp").textContent = `${f.toFixed(1)} cm`;
+      document.getElementById("calHeightDisp").textContent = `${h.toFixed(1)} cm`;
+      document.getElementById("calHint").textContent = `0%: ${e}cm · 100%: ${f}cm`;
+
+      document.getElementById("badgeSeq").textContent = `Seq: ${data.seq ?? "-"}`;
+      document.getElementById("badgeClock").textContent = `Jam ESP2: ${data.time || "--:--"}`;
+
+      updateSparkline(lvl);
+      updateFreshnessUi();
+      if (source) logMsg(`${source} seq=${data.seq} lvl=${lvl}% dist=${dist.toFixed(1)}cm`);
+    }
+
+    function toggleMode() {
+      const curr = latestStatus && latestStatus.mode === "MANUAL" ? "MANUAL" : "AUTO";
+      sendCmd(curr === "AUTO" ? "MODE_MANUAL" : "MODE_AUTO");
+    }
+
+    function togglePump() {
+      const currOn = latestStatus && Boolean(latestStatus.pump_on);
+      sendCmd(currOn ? "PUMP_OFF" : "PUMP_ON");
+    }
+
+    function connectMqtt() {
+      const clientId = "web-menara-" + Math.random().toString(16).slice(2, 10);
+      mqttClient = mqtt.connect(MQTT_WSS_URL, {
+        clientId,
+        clean: true,
+        reconnectPeriod: 4000,
+        connectTimeout: 10000
+      });
+
+      mqttClient.on("connect", () => {
+        mqttConnected = true;
+        mqttClient.subscribe([TOPIC_STATUS, TOPIC_STATE]);
+        logMsg("MQTT WSS terhubung.");
+        updateFreshnessUi();
+      });
+
+      mqttClient.on("offline", () => {
+        mqttConnected = false;
+        updateFreshnessUi();
+      });
+
+      mqttClient.on("message", (topic, payload) => {
+        const text = payload.toString().trim();
+        if (topic === TOPIC_STATE) {
+          lwtOnline = (text === "online");
+          logMsg(`LWT -> ${text}`);
+          updateFreshnessUi();
+          return;
         }
-      }
+        if (topic === TOPIC_STATUS) {
+          try { renderStatus(JSON.parse(text), "MQTT"); } catch (_) {}
+        }
+      });
+    }
 
-      connectMqtt();
-      if (client && client.connected) {
-        client.publish(topic, JSON.stringify(bodyObj), { qos: 0 });
-        return "MQTT";
+    async function pollLanStatus() {
+      const ips = getIps();
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 1600);
+      try {
+        const res = await fetch(`http://${ips.esp2}/status`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        lanConnected = true;
+        renderStatus(await res.json(), "LAN");
+      } catch (_) {
+        clearTimeout(t);
+        lanConnected = false;
+        updateFreshnessUi();
       }
-      return null;
     }
 
     async function sendCmd(cmd) {
-      if (cmd === "MODE_AUTO") {
-        optimisticMode = "AUTO";
-        optimisticUntilMs = Date.now() + 8000;
-        chip("modeStateChip", "Mode: AUTO", "ok");
-      } else if (cmd === "MODE_MANUAL") {
-        optimisticMode = "MANUAL";
-        optimisticUntilMs = Date.now() + 8000;
-        chip("modeStateChip", "Mode: MANUAL", "warn");
-      }
-
-      const via = await postSmart(TOPIC_CMD, "/cmd", { cmd });
-      if (!via) {
-        optimisticMode = "";
-        toast(`Gagal ${cmd} (LAN & MQTT offline)`);
-        logMsg(`Gagal CMD ${cmd}`);
-        return;
-      }
-      toast(`Kirim ${cmd} (${via})`);
-      logMsg(`CMD ${cmd} -> ${via}`);
+      logMsg(`CMD ${cmd}`);
+      if (mqttClient && mqttConnected) mqttClient.publish(TOPIC_CMD, JSON.stringify({ cmd }));
+      const ips = getIps();
+      try {
+        await fetch(`http://${ips.esp2}/cmd`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cmd })
+        });
+      } catch (_) {}
     }
 
     async function saveCal() {
       const payload = {
-        height: Number(el("calH").value),
-        empty: Number(el("calEmpty").value),
-        full: Number(el("calFull").value)
+        height: parseFloat(document.getElementById("calH").value),
+        empty:  parseFloat(document.getElementById("calE").value),
+        full:   parseFloat(document.getElementById("calF").value)
       };
-      el("calHint").textContent = `0%: ${payload.empty}cm dasar (${payload.height}cm) · 100%: ${payload.full}cm`;
-      const via = await postSmart(TOPIC_CAL, "/cal", payload);
-      toast(via ? `Kalibrasi dikirim (${via})` : "Gagal kirim kalibrasi");
-      logMsg(`CAL ${payload.height}/${payload.empty}/${payload.full} -> ${via || "NONE"}`);
+      logMsg(`CAL ${JSON.stringify(payload)}`);
+      if (mqttClient && mqttConnected) mqttClient.publish(TOPIC_CAL, JSON.stringify(payload));
+      const ips = getIps();
+      try {
+        await fetch(`http://${ips.esp2}/cal`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (_) {}
     }
 
-    function resetCal() {
-      el("calH").value = 110;
-      el("calEmpty").value = 5;
-      el("calFull").value = 25;
+    function resetCalDefault() {
+      document.getElementById("calH").value = "110";
+      document.getElementById("calE").value = "15";
+      document.getElementById("calF").value = "25";
       saveCal();
     }
 
-    async function sendSetWifi() {
-      const ssid = el("ssid").value.trim();
-      const pass = el("pass").value;
-      if (!ssid) return toast("SSID kosong");
-      const via = await postSmart(TOPIC_WIFI, "/wifi", { ssid, pass });
-      toast(via ? `SET_WIFI dikirim (${via})` : "Gagal SET_WIFI");
-      logMsg(`SET_WIFI -> ${ssid} via ${via || "NONE"}`);
+    async function sendWifiSync() {
+      const ssid = document.getElementById("ssidInput").value.trim();
+      const pass = document.getElementById("passInput").value;
+      if (!ssid) return;
+      logMsg(`SET_WIFI ${ssid}`);
+      if (mqttClient && mqttConnected) mqttClient.publish(TOPIC_WIFI, JSON.stringify({ ssid, pass }));
+      const ips = getIps();
+      try {
+        await fetch(`http://${ips.esp2}/wifi`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ssid, pass })
+        });
+      } catch (_) {}
     }
 
-    function connectMqtt() {
-      if (!window.mqtt) return;
-      if (client && (client.connected || client.reconnecting)) return;
-      client = mqtt.connect(MQTT_WSS_URL, {
-        clientId: CLIENT_ID,
-        clean: true,
-        reconnectPeriod: 4000,
-        connectTimeout: 6000
-      });
-      client.on("connect", () => {
-        mqttOk = true;
-        chip("mqttChip", "MQTT: OK", "ok");
-        syncTransportChips();
-        client.subscribe(TOPIC_STATUS, { qos: 0 });
-        logMsg("MQTT WSS terhubung.");
-      });
-      client.on("message", (topic, msg) => {
-        if (topic !== TOPIC_STATUS) return;
-        try {
-          const d = JSON.parse(msg.toString());
-          if (!lanOk) renderStatus(d, "WSS");
-        } catch {}
-      });
-      client.on("offline", () => {
-        mqttOk = false;
-        chip("mqttChip", "MQTT: OFF", "bad");
-        syncTransportChips();
-      });
-      client.on("error", (err) => {
-        mqttOk = false;
-        chip("mqttChip", "MQTT: ERR", "bad");
-        syncTransportChips();
-        logMsg("MQTT ERR: " + (err?.message || "koneksi gagal"));
-      });
+    function openJson(node) {
+      const ips = getIps();
+      window.open(`http://${node === "esp1" ? ips.esp1 : ips.esp2}/status`, "_blank");
     }
 
-    function openJson() {
-      el("jsonPre").textContent = JSON.stringify(lastJson, null, 2);
-      el("jsonDlg").showModal();
+    function openNodeUrl(node) {
+      const ips = getIps();
+      window.open(`http://${node === "esp3" ? ips.esp3 : ips.esp2}/`, "_blank");
     }
-    function refreshAll(manual) { probeLan(manual); }
+
+    function refreshAll(forceCmd) {
+      if (forceCmd) sendCmd("PING");
+      pollLanStatus();
+      updateFreshnessUi();
+    }
 
     loadSavedIps();
-    renderOffline();
     connectMqtt();
-    probeLan(false);
-
-    setInterval(async () => {
-      const backoffMs = Math.min(9000 * Math.pow(1.5, lanFailStreak), 45000);
-      if (Date.now() - lastLanProbeMs >= backoffMs) {
-        await probeLan(false);
-      } else if (lanOk) {
-        await fetchLanStatus(1500);
-      }
-
-      if (!lanOk && !mqttOk) {
-        renderOffline();
-      } else if (lastPayloadMs > 0) {
-        const s = Math.floor((Date.now() - lastPayloadMs) / 1000);
-        chip("ageChip", `Data: ${s}s lalu`, s > STALE_SEC ? "warn" : "ok");
-      }
-    }, 5500);
+    pollLanStatus();
+    setInterval(pollLanStatus, 5000);
+    setInterval(updateFreshnessUi, 2000);
   </script>
 </body>
 </html>
