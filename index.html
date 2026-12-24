@@ -119,10 +119,11 @@
       font-weight: 700;
       cursor: pointer;
       font-size: 0.85rem;
-      transition: filter 0.15s ease, transform 0.1s ease;
+      transition: filter 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
     }
-    .btn:hover { filter: brightness(1.12); }
-    .btn:active { transform: translateY(1px); }
+    .btn:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; }
     .btn-green { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #22c55e; color: #f0fdf4; }
     .btn-red { background: linear-gradient(180deg, rgba(185,28,28,.9), rgba(153,27,27,.92)); border-color: rgba(248,113,113,.65); color: #fef2f2; }
@@ -256,6 +257,12 @@
       line-height: 1.4;
       margin-bottom: 10px;
     }
+    .warn-text {
+      font-size: 0.76rem;
+      color: #fcd34d;
+      margin-bottom: 8px;
+      min-height: 16px;
+    }
 
     /* Forms */
     .form-grid-3 {
@@ -347,7 +354,6 @@
           <div class="tank-meta">
             <div id="levelText" class="level-big">--%</div>
 
-            <!-- Baris sejajar: Jarak Terfilter + tombol </> di atas Mode -->
             <div class="meta-line">
               <div id="distText" class="dist-sub">Jarak Terfilter: --.- cm</div>
               <button class="btn-json" title="Buka JSON ESP2" onclick="openJson('esp2')">&lt;/&gt;</button>
@@ -360,7 +366,7 @@
               </div>
               <div class="spark-wrap">
                 <svg width="78" height="26" viewBox="0 0 78 26" aria-hidden="true">
-                  <polyline id="sparkLine" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,18 20,16 40,14 60,12 78,10" />
+                  <polyline id="sparkLine" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
                 </svg>
               </div>
             </div>
@@ -391,10 +397,11 @@
           <div class="mini"><div class="k">Kalibrasi 100% (Sensor)</div><div id="calFullDisp" class="v">25.0 cm</div></div>
         </div>
 
+        <div id="esp1CalWarn" class="warn-text"></div>
         <div class="note">
           Aturan AUTO: ≤20% Pompa ON &amp; Buzzer ON, ≥23% Buzzer OFF (reset mute), 100% Pompa OFF.
         </div>
-        <button class="btn btn-blue" style="width:100%;" onclick="openJson('esp1')">Cek Data ESP1</button>
+        <button class="btn btn-blue" style="width:100%;" onclick="openJson('esp1')" title="Jika ESP1 deep sleep, pakai data terakhir dari ESP2">Cek Data ESP1</button>
       </div>
 
       <!-- ESP3 -->
@@ -463,7 +470,7 @@
           <div><label for="ipEsp2">IP ESP2</label><input id="ipEsp2" value="192.168.1.222" /></div>
           <div><label for="ssidInput">SSID Wi-Fi</label><input id="ssidInput" value="IOT" /></div>
           <div><label for="ipEsp1">IP ESP1</label><input id="ipEsp1" value="192.168.1.111" /></div>
-          <div><label for="passInput">Password Wi-Fi</label><input id="passInput" type="password" value="yukliwon" /></div>
+          <div><label for="passInput">Password Wi-Fi</label><input id="passInput" type="password" value="" placeholder="Isi sebelum SET_WIFI" /></div>
           <div><label for="ipEsp3">IP ESP3</label><input id="ipEsp3" value="192.168.1.118" /></div>
         </div>
         <div class="btn-grid-2">
@@ -481,15 +488,30 @@
     const TOPIC_CMD    = "menaraair/esp2/cmd";
     const TOPIC_CAL    = "menaraair/esp2/cal";
     const TOPIC_WIFI   = "menaraair/esp2/wifi";
-    const STALE_SEC    = 25;
+
+    const STALE_SEC        = 25;
+    const ESP1_WARN_SEC    = 20;
+    const ESP1_OFFLINE_SEC = 40;
+    const IS_HTTPS_PAGE    = location.protocol === "https:";
 
     let mqttClient = null;
     let mqttConnected = false;
     let lanConnected = false;
     let lwtOnline = false;
     let lastPayloadMs = 0;
+    let lastSeq = -1;
     let latestStatus = null;
-    let levelHistory = [58, 60, 59, 61, 62];
+    let cmdLockTimer = null;
+    let mixedContentLogged = false;
+
+    let esp1LastSeenMs = 0;
+    let esp1SeenFlag = false;
+    let levelHistory = [];
+
+    function toFinite(val, fallback) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
 
     function toggleStatusDrawer() {
       const box = document.getElementById("statusDrawer");
@@ -550,34 +572,69 @@
       el.innerHTML = withDot ? `<span class="dot"></span>${text}` : text;
     }
 
+    function setControlsBusy(busy) {
+      ["btnPumpToggle", "btnBuzToggle", "btnModeToggle"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+      });
+      clearTimeout(cmdLockTimer);
+      if (busy) cmdLockTimer = setTimeout(() => setControlsBusy(false), 1800);
+    }
+
+    function shouldAcceptSeq(seq, now) {
+      if (!Number.isFinite(seq)) return true;
+      if (lastSeq >= 0 && seq < lastSeq) {
+        const looksLikeReboot = seq <= 2 && (now - lastPayloadMs) > 8000;
+        if (!looksLikeReboot && (now - lastPayloadMs) < 10000) return false;
+      }
+      lastSeq = seq;
+      return true;
+    }
+
+    function syncCalInputsIfIdle(h, e, f) {
+      const active = document.activeElement;
+      const ids = ["calH", "calE", "calF"];
+      if (active && ids.includes(active.id)) return;
+      document.getElementById("calH").value = h;
+      document.getElementById("calE").value = e;
+      document.getElementById("calF").value = f;
+    }
+
     function updateSparkline(val) {
+      if (!Number.isFinite(val)) return;
       levelHistory.push(Math.max(0, Math.min(100, val)));
       if (levelHistory.length > 12) levelHistory.shift();
+      const line = document.getElementById("sparkLine");
+      if (levelHistory.length < 2) {
+        line.setAttribute("points", "");
+        return;
+      }
       const max = Math.max(...levelHistory, 100);
       const min = Math.min(...levelHistory, 0);
       const span = Math.max(10, max - min);
       const pts = levelHistory.map((v, i) => {
-        const x = (i / Math.max(1, levelHistory.length - 1)) * 78;
+        const x = (i / (levelHistory.length - 1)) * 78;
         const y = 23 - ((v - min) / span) * 20;
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(" ");
-      document.getElementById("sparkLine").setAttribute("points", pts);
+      line.setAttribute("points", pts);
     }
 
     function updateFreshnessUi() {
+      const now = Date.now();
       const linkBadge = document.getElementById("badgeLink");
       if (lanConnected && mqttConnected) setBadge(linkBadge, "LAN+MQTT: OK", "b-ok", true);
       else if (mqttConnected) setBadge(linkBadge, "MQTT: OK", "b-ok", true);
       else if (lanConnected) setBadge(linkBadge, "LAN: OK", "b-ok", true);
       else setBadge(linkBadge, "LAN/MQTT: PUTUS", "b-err", true);
 
-      const age = lastPayloadMs ? Math.floor((Date.now() - lastPayloadMs) / 1000) : 9999;
-      const isLive = (mqttConnected || lanConnected) && (lanConnected || lwtOnline) && age <= STALE_SEC;
+      const esp2Age = lastPayloadMs ? Math.floor((now - lastPayloadMs) / 1000) : 9999;
+      const isLive = (mqttConnected || lanConnected) && (lanConnected || lwtOnline) && esp2Age <= STALE_SEC;
 
       const nodeBadge = document.getElementById("badgeNode");
       const esp2Badge = document.getElementById("esp2StateBadge");
       if (isLive) {
-        setBadge(nodeBadge, `ESP2: LIVE (${age}s)`, "b-ok");
+        setBadge(nodeBadge, `ESP2: LIVE (${esp2Age}s)`, "b-ok");
         setBadge(esp2Badge, "LIVE", "b-ok");
       } else {
         setBadge(nodeBadge, "ESP2: OFFLINE", "b-err");
@@ -585,30 +642,64 @@
       }
 
       const esp1Badge = document.getElementById("esp1StateBadge");
-      const s = latestStatus;
-      if (isLive && s && s.esp1_seen && Number(s.esp1_age || 9999) <= 20) {
-        setBadge(esp1Badge, `ONLINE (${s.esp1_age}s)`, "b-ok");
+      const esp1AgeEl = document.getElementById("esp1Age");
+      if (esp1SeenFlag && esp1LastSeenMs > 0) {
+        const esp1AgeSec = Math.max(0, Math.floor((now - esp1LastSeenMs) / 1000));
+        esp1AgeEl.textContent = `${esp1AgeSec} detik lalu`;
+
+        if (esp1AgeSec <= ESP1_WARN_SEC) {
+          setBadge(esp1Badge, `ONLINE (${esp1AgeSec}s)`, "b-ok");
+        } else if (esp1AgeSec <= ESP1_OFFLINE_SEC) {
+          setBadge(esp1Badge, `STALE (${esp1AgeSec}s)`, "b-warn");
+        } else {
+          setBadge(esp1Badge, "OFFLINE", "b-err");
+        }
       } else {
+        esp1AgeEl.textContent = "- detik lalu";
         setBadge(esp1Badge, "OFFLINE", "b-err");
       }
     }
 
     function renderStatus(data, source) {
+      if (!data || typeof data !== "object") return;
+      const now = Date.now();
+      const seq = Number(data.seq);
+      if (!shouldAcceptSeq(seq, now)) return;
+
       latestStatus = data;
-      lastPayloadMs = Date.now();
+      lastPayloadMs = now;
       lwtOnline = true;
 
-      const lvl = Number(data.level ?? 0);
-      const dist = Number(data.distance ?? 0);
-      const h = Number(data.cal_height ?? 110);
-      const e = Number(data.cal_empty ?? 15);
-      const f = Number(data.cal_full ?? 25);
+      const rawAge = Number(data.esp1_age);
+      const hasAge = Number.isFinite(rawAge) && rawAge >= 0 && rawAge < 86400;
+      if (data.esp1_seen === true || hasAge) {
+        const derivedSeenMs = hasAge ? (now - rawAge * 1000) : now;
+        if (!esp1LastSeenMs || derivedSeenMs >= esp1LastSeenMs - 2000) {
+          esp1LastSeenMs = Math.min(now, derivedSeenMs);
+          esp1SeenFlag = true;
+        }
+      } else if (data.esp1_seen === false) {
+        esp1SeenFlag = false;
+        esp1LastSeenMs = 0;
+      }
+
+      const lvl = toFinite(data.level, null);
+      const dist = toFinite(data.distance, null);
+      const h = toFinite(data.cal_height, 110);
+      const e = toFinite(data.cal_empty, 15);
+      const f = toFinite(data.cal_full, 25);
       const mode = data.mode || "AUTO";
       const pumpOn = Boolean(data.pump_on);
 
-      document.getElementById("tankFill").style.height = `${Math.max(0, Math.min(100, lvl))}%`;
-      document.getElementById("levelText").textContent = `${lvl}%`;
-      document.getElementById("distText").textContent = `Jarak Terfilter: ${dist.toFixed(1)} cm`;
+      if (lvl !== null) {
+        document.getElementById("tankFill").style.height = `${Math.max(0, Math.min(100, lvl))}%`;
+        document.getElementById("levelText").textContent = `${lvl}%`;
+        updateSparkline(lvl);
+      }
+      if (dist !== null) {
+        document.getElementById("distText").textContent = `Jarak Terfilter: ${dist.toFixed(1)} cm`;
+        document.getElementById("esp1Dist").textContent = `${dist.toFixed(2)} cm`;
+      }
       document.getElementById("rssiText").textContent = `RSSI Wi-Fi: ${data.rssi ?? "-"} dBm`;
 
       const modeText = document.getElementById("modeText");
@@ -632,19 +723,27 @@
       btnMode.textContent = `Mode: ${mode}`;
       btnMode.className = mode === "AUTO" ? "btn btn-mode-auto" : "btn btn-mode-manual";
 
-      document.getElementById("esp1Dist").textContent = `${dist.toFixed(2)} cm`;
-      document.getElementById("esp1Age").textContent = `${data.esp1_age ?? "-"} detik lalu`;
       document.getElementById("calEmptyDisp").textContent = `${e.toFixed(1)} cm`;
       document.getElementById("calFullDisp").textContent = `${f.toFixed(1)} cm`;
       document.getElementById("calHeightDisp").textContent = `${h.toFixed(1)} cm`;
       document.getElementById("calHint").textContent = `0%: ${e}cm · 100%: ${f}cm`;
+      syncCalInputsIfIdle(h, e, f);
+
+      const warnEl = document.getElementById("esp1CalWarn");
+      if (e >= f) {
+        warnEl.textContent = "⚠ Kalibrasi 0% ≥ 100% — cek nilai dasar & sensor.";
+      } else if (dist !== null && (dist < Math.min(e, f) || dist > Math.max(e, f))) {
+        warnEl.textContent = "⚠ Jarak di luar rentang kalibrasi (cek posisi sensor).";
+      } else {
+        warnEl.textContent = "";
+      }
 
       document.getElementById("badgeSeq").textContent = `Seq: ${data.seq ?? "-"}`;
       document.getElementById("badgeClock").textContent = `Jam ESP2: ${data.time || "--:--"}`;
 
-      updateSparkline(lvl);
+      setControlsBusy(false);
       updateFreshnessUi();
-      if (source) logMsg(`${source} seq=${data.seq} lvl=${lvl}% dist=${dist.toFixed(1)}cm`);
+      if (source) logMsg(`${source} seq=${data.seq} lvl=${lvl ?? "-"}% dist=${dist !== null ? dist.toFixed(1) : "-"}cm`);
     }
 
     function toggleMode() {
@@ -673,15 +772,21 @@
         updateFreshnessUi();
       });
 
-      mqttClient.on("offline", () => {
+      const markMqttDown = () => {
+        if (!mqttConnected) return;
         mqttConnected = false;
         updateFreshnessUi();
-      });
+      };
+
+      mqttClient.on("offline", markMqttDown);
+      mqttClient.on("close", markMqttDown);
+      mqttClient.on("error", markMqttDown);
 
       mqttClient.on("message", (topic, payload) => {
         const text = payload.toString().trim();
         if (topic === TOPIC_STATE) {
           lwtOnline = (text === "online");
+          if (!lwtOnline && !lanConnected) lastPayloadMs = 0;
           logMsg(`LWT -> ${text}`);
           updateFreshnessUi();
           return;
@@ -693,6 +798,16 @@
     }
 
     async function pollLanStatus() {
+      if (IS_HTTPS_PAGE) {
+        lanConnected = false;
+        if (!mixedContentLogged) {
+          mixedContentLogged = true;
+          logMsg("Info: HTTPS aktif, Auto-LAN dilewati; memakai MQTT WSS.");
+        }
+        updateFreshnessUi();
+        return;
+      }
+
       const ips = getIps();
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 1600);
@@ -710,16 +825,33 @@
     }
 
     async function sendCmd(cmd) {
+      setControlsBusy(true);
       logMsg(`CMD ${cmd}`);
-      if (mqttClient && mqttConnected) mqttClient.publish(TOPIC_CMD, JSON.stringify({ cmd }));
+      const mqttSent = Boolean(mqttClient && mqttConnected);
+      if (mqttSent) mqttClient.publish(TOPIC_CMD, JSON.stringify({ cmd }));
+
+      if (IS_HTTPS_PAGE) {
+        if (!mqttSent) {
+          logMsg("Gagal kirim CMD: MQTT offline dan LAN diblokir HTTPS.");
+          setControlsBusy(false);
+        }
+        return;
+      }
+
       const ips = getIps();
       try {
-        await fetch(`http://${ips.esp2}/cmd`, {
+        const res = await fetch(`http://${ips.esp2}/cmd`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ cmd })
         });
-      } catch (_) {}
+        if (!res.ok && !mqttSent) throw new Error("HTTP " + res.status);
+      } catch (_) {
+        if (!mqttSent) {
+          logMsg("Gagal kirim CMD: MQTT & LAN tidak terjangkau.");
+          setControlsBusy(false);
+        }
+      }
     }
 
     async function saveCal() {
@@ -728,8 +860,13 @@
         empty:  parseFloat(document.getElementById("calE").value),
         full:   parseFloat(document.getElementById("calF").value)
       };
+      if (!Number.isFinite(payload.height) || !Number.isFinite(payload.empty) || !Number.isFinite(payload.full)) {
+        logMsg("Error: nilai kalibrasi tidak valid.");
+        return;
+      }
       logMsg(`CAL ${JSON.stringify(payload)}`);
       if (mqttClient && mqttConnected) mqttClient.publish(TOPIC_CAL, JSON.stringify(payload));
+      if (IS_HTTPS_PAGE) return;
       const ips = getIps();
       try {
         await fetch(`http://${ips.esp2}/cal`, {
@@ -753,6 +890,7 @@
       if (!ssid) return;
       logMsg(`SET_WIFI ${ssid}`);
       if (mqttClient && mqttConnected) mqttClient.publish(TOPIC_WIFI, JSON.stringify({ ssid, pass }));
+      if (IS_HTTPS_PAGE) return;
       const ips = getIps();
       try {
         await fetch(`http://${ips.esp2}/wifi`, {
@@ -765,6 +903,9 @@
 
     function openJson(node) {
       const ips = getIps();
+      if (node === "esp1" && latestStatus && !lanConnected) {
+        logMsg(`Info: ESP1 mungkin deep sleep; terakhir via ESP2 dist=${latestStatus.distance ?? "-"}cm age=${latestStatus.esp1_age ?? "-"}s.`);
+      }
       window.open(`http://${node === "esp1" ? ips.esp1 : ips.esp2}/status`, "_blank");
     }
 
@@ -783,7 +924,7 @@
     connectMqtt();
     pollLanStatus();
     setInterval(pollLanStatus, 5000);
-    setInterval(updateFreshnessUi, 2000);
+    setInterval(updateFreshnessUi, 1000);
   </script>
 </body>
 </html>
