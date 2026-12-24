@@ -1,16 +1,15 @@
 {
-  "name": "IoT Command Center - Menara Air",
+  "name": "Menara Air Dashboard",
   "short_name": "Menara Air",
-  "description": "Dashboard pemantauan dan kontrol menara air berbasis IoT",
-  "start_url": "/menara-air-dashboard/",
-  "scope": "/menara-air-dashboard/",
+  "description": "Dashboard monitoring dan kontrol Menara Air ESP LAN & MQTT",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "icon.png",
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
