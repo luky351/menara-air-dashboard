@@ -19,7 +19,7 @@
       --amber: #f59e0b;
       --red: #ef4444;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 18px 16px 28px;
@@ -393,9 +393,9 @@
 
         <div id="esp1CalWarn" class="warn-text"></div>
         <div class="note">
-          Aturan AUTO: ≤20% Pompa ON &amp; Buzzer ON, ≥23% Buzzer OFF (reset mute), 100% Pompa OFF.
+          Interval ESP1: 1,5s saat pompa ON, 25s saat OFF, hold 12m setelah penuh. AUTO: ≤20% ON, ≥23% mute reset, 100% OFF.
         </div>
-        <button class="btn btn-blue" style="width:100%;" onclick="openJson('esp1')" title="Jika ESP1 deep sleep, pakai data terakhir dari ESP2">Cek Data ESP1</button>
+        <button class="btn btn-blue" style="width:100%;" onclick="openJson('esp1')" title="Jika ESP1 sedang hold/sleep, pakai data terakhir dari ESP2">Cek Data ESP1</button>
       </div>
 
       <!-- ESP3 -->
@@ -487,8 +487,8 @@
     const TOPIC_WIFI   = "menaraair/esp2/wifi";
 
     const STALE_SEC        = 25;
-    const ESP1_WARN_SEC    = 20;
-    const ESP1_OFFLINE_SEC = 40;
+    const ESP1_WARN_SEC    = 40;
+    const ESP1_OFFLINE_SEC = 900;
     const IS_HTTPS_PAGE    = location.protocol === "https:";
 
     let mqttClient = null;
@@ -503,6 +503,9 @@
 
     let esp1LastSeenMs = 0;
     let esp1SeenFlag = false;
+    let esp1HoldActive = false;
+    let esp1HoldRemainingSec = 0;
+    let esp1HoldUpdatedMs = 0;
     let levelHistory = [];
 
     function toFinite(val, fallback) {
@@ -617,6 +620,17 @@
       line.setAttribute("points", pts);
     }
 
+    function formatHoldRem(sec) {
+      if (sec >= 60) return `${Math.ceil(sec / 60)}m`;
+      return `${Math.max(0, sec)}s`;
+    }
+
+    function getRemainingHoldSec(now) {
+      if (!esp1HoldActive || !esp1HoldUpdatedMs) return 0;
+      const elapsed = Math.floor((now - esp1HoldUpdatedMs) / 1000);
+      return Math.max(0, esp1HoldRemainingSec - elapsed);
+    }
+
     function updateFreshnessUi() {
       const now = Date.now();
       const linkBadge = document.getElementById("badgeLink");
@@ -644,7 +658,12 @@
         const esp1AgeSec = Math.max(0, Math.floor((now - esp1LastSeenMs) / 1000));
         esp1AgeEl.textContent = `${esp1AgeSec} detik lalu`;
 
-        if (esp1AgeSec <= ESP1_WARN_SEC) {
+        const remHold = getRemainingHoldSec(now);
+        if (remHold === 0) esp1HoldActive = false;
+
+        if (esp1HoldActive && remHold > 0 && esp1AgeSec <= ESP1_OFFLINE_SEC) {
+          setBadge(esp1Badge, `HOLD (${formatHoldRem(remHold)})`, "b-cyan");
+        } else if (esp1AgeSec <= ESP1_WARN_SEC) {
           setBadge(esp1Badge, `ONLINE (${esp1AgeSec}s)`, "b-ok");
         } else if (esp1AgeSec <= ESP1_OFFLINE_SEC) {
           setBadge(esp1Badge, `STALE (${esp1AgeSec}s)`, "b-warn");
@@ -680,13 +699,36 @@
         esp1LastSeenMs = 0;
       }
 
+      const pumpOn = Boolean(data.pump_on);
+      const hasHoldField = Object.prototype.hasOwnProperty.call(data, "esp1_hold") ||
+        Object.prototype.hasOwnProperty.call(data, "hold");
+      const hasHoldRemField = Object.prototype.hasOwnProperty.call(data, "esp1_hold_remaining_s") ||
+        Object.prototype.hasOwnProperty.call(data, "hold_remaining_s");
+      const holdFlag = data.esp1_hold ?? data.hold;
+      const holdRem = Number(data.esp1_hold_remaining_s ?? data.hold_remaining_s);
+
+      if (pumpOn) {
+        esp1HoldActive = false;
+        esp1HoldRemainingSec = 0;
+        esp1HoldUpdatedMs = now;
+      } else if (hasHoldField || hasHoldRemField) {
+        if (holdFlag === true || (Number.isFinite(holdRem) && holdRem > 0)) {
+          esp1HoldActive = true;
+          esp1HoldRemainingSec = Number.isFinite(holdRem) ? Math.max(0, Math.floor(holdRem)) : 720;
+          esp1HoldUpdatedMs = now;
+        } else {
+          esp1HoldActive = false;
+          esp1HoldRemainingSec = 0;
+          esp1HoldUpdatedMs = now;
+        }
+      }
+
       const lvl = toFinite(data.level, null);
       const dist = toFinite(data.distance, null);
       const h = toFinite(data.cal_height, 110);
       const e = toFinite(data.cal_empty, 15);
       const f = toFinite(data.cal_full, 25);
       const mode = data.mode || "AUTO";
-      const pumpOn = Boolean(data.pump_on);
 
       if (lvl !== null) {
         document.getElementById("tankFill").style.height = `${Math.max(0, Math.min(100, lvl))}%`;
@@ -905,7 +947,7 @@
     function openJson(node) {
       const ips = getIps();
       if (node === "esp1" && latestStatus && !lanConnected) {
-        logMsg(`Info: ESP1 mungkin deep sleep; terakhir via ESP2 dist=${latestStatus.distance ?? "-"}cm age=${latestStatus.esp1_age ?? "-"}s.`);
+        logMsg(`Info: ESP1 mungkin hold/sleep; terakhir via ESP2 dist=${latestStatus.distance ?? "-"}cm age=${latestStatus.esp1_age ?? "-"}s.`);
       }
       window.open(`http://${node === "esp1" ? ips.esp1 : ips.esp2}/status`, "_blank");
     }
