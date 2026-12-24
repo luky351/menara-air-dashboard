@@ -16,7 +16,7 @@ jobs:
           node-version: '22'
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -24,12 +24,14 @@ jobs:
       - name: Prepare web assets in www
         run: |
           mkdir -p www
-          cp index.html manifest.json icon.png www/
+          cp index.html www/
+          [ -f manifest.json ] && cp manifest.json www/ || true
+          [ -f icon.png ] && cp icon.png www/ || true
 
       - name: Init & add Capacitor Android
         run: |
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Menara Air" "com.luky351.menaraair" --web-dir www --npm-client npm
           npx cap add android
           npx cap sync android
