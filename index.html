@@ -48,58 +48,54 @@
       margin-top: 4px;
     }
 
-    /* Collapsible status box below Sumber */
-    .status-drawer {
-      margin: 10px auto 0;
-      max-width: 680px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 10px 8px;
-      backdrop-filter: blur(10px);
+    /* Layout Grid 3 Kolom */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
     }
-    .status-drawer-top {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 6px;
-    }
-    .drawer-toggle {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 2px 8px;
-      border-radius: 999px;
-      letter-spacing: 0.02em;
-    }
-    .drawer-toggle:hover { color: var(--text); background: rgba(255,255,255,0.06); }
-    .status-drawer.collapsed .status-pills { display: none; }
-    .status-drawer.collapsed { padding-bottom: 6px; }
-    .status-pills {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 7px;
+    @media (max-width: 980px) {
+      .grid-3 { grid-template-columns: 1fr; }
     }
 
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-weight: 700; font-size: 0.95rem; }
+    .card-ip { font-size: 0.76rem; color: var(--muted); margin-top: 1px; }
+
+    /* Badges */
     .badge {
-      padding: 5px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       font-weight: 700;
       border: 1px solid var(--border-soft);
       background: rgba(15, 23, 42, 0.75);
       color: var(--text);
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 999px;
       display: inline-block;
       background: currentColor;
@@ -114,79 +110,54 @@
       border: 1px solid var(--border-soft);
       background: var(--panel-2);
       color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
+      padding: 8px 11px;
+      border-radius: 9px;
       font-weight: 700;
       cursor: pointer;
-      font-size: 0.85rem;
-      transition: filter 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+      font-size: 0.8rem;
+      transition: filter 0.15s ease, transform 0.1s ease;
     }
     .btn:hover:not(:disabled) { filter: brightness(1.12); }
     .btn:active:not(:disabled) { transform: translateY(1px); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-sm { padding: 4px 8px; font-size: 0.72rem; border-radius: 7px; }
     .btn-green { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #22c55e; color: #f0fdf4; }
     .btn-red { background: linear-gradient(180deg, rgba(185,28,28,.9), rgba(153,27,27,.92)); border-color: rgba(248,113,113,.65); color: #fef2f2; }
     .btn-blue { background: linear-gradient(180deg, #0284c7, #0369a1); border-color: #38bdf8; color: #f0f9ff; }
     .btn-mode-auto { background: rgba(3, 105, 161, 0.42); border-color: #38bdf8; color: #e0f2fe; }
     .btn-mode-manual { background: rgba(217, 119, 6, 0.35); border-color: #f59e0b; color: #fef3c7; }
     .btn-json {
-      padding: 5px 9px;
-      font-size: 0.76rem;
+      padding: 7px 11px;
+      font-size: 0.74rem;
       font-family: ui-monospace, Consolas, monospace;
       border-radius: 8px;
       background: rgba(15, 23, 42, 0.8);
       border: 1px solid var(--border);
       color: var(--cyan);
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .btn-json:hover { filter: brightness(1.2); }
 
-    /* Layout */
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    @media (max-width: 980px) {
-      .grid-3 { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-      margin-bottom: 14px;
-      backdrop-filter: blur(12px);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-    }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .card-title { font-weight: 700; font-size: 0.98rem; }
-    .card-ip { font-size: 0.79rem; color: var(--muted); margin-top: 2px; }
-
-    /* ESP2 Tank Block */
+    /* ESP2 Tank Area */
     .tank-row {
       display: flex;
-      gap: 14px;
+      gap: 12px;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .tank-box {
-      width: 64px;
-      height: 112px;
+      width: 58px;
+      height: 100px;
       border: 2px solid rgba(56, 189, 248, 0.65);
-      border-radius: 12px;
+      border-radius: 11px;
       position: relative;
       overflow: hidden;
       background: linear-gradient(180deg, rgba(6,16,29,0.95), rgba(9,24,44,0.95));
       flex-shrink: 0;
-      box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.14);
+      box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.14);
     }
     .tank-fill {
       position: absolute;
@@ -196,93 +167,111 @@
       transition: height 0.35s ease;
     }
     .tank-meta { flex: 1; min-width: 0; }
-    .level-big { font-size: 1.85rem; font-weight: 800; line-height: 1.08; }
+    .level-big { font-size: 1.75rem; font-weight: 800; line-height: 1.05; }
     .meta-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-top: 4px;
+      gap: 6px;
+      margin-top: 3px;
     }
-    .dist-sub { font-size: 0.83rem; color: var(--muted); }
+    .dist-sub { font-size: 0.8rem; color: var(--muted); }
     .mode-inline {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.83rem;
+      gap: 4px;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--cyan);
-      margin-top: 4px;
+      margin-top: 2px;
     }
-    .spark-wrap { display: flex; justify-content: flex-end; margin-top: 4px; }
-    .btn-grid-3 {
+    .spark-wrap { display: flex; justify-content: flex-end; margin-top: 2px; }
+
+    /* ESP2 Bottom Control & Status Rows */
+    .esp2-control-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
-    .btn-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .esp2-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 8px;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 8px;
     }
-    @media (max-width: 560px) {
-      .btn-grid-3, .btn-grid-2 { grid-template-columns: 1fr; }
+    .esp2-status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      flex: 1;
+    }
+    .esp2-status-pills .badge {
+      padding: 3px 6px;
+      font-size: 0.66rem;
     }
 
-    /* Mini Tiles */
+    /* Mini Grid (ESP1 & ESP3) */
     .mini-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 8px;
     }
     .mini {
       background: var(--panel-2);
       border: 1px solid var(--border-soft);
-      border-radius: 10px;
-      padding: 9px 11px;
+      border-radius: 8px;
+      padding: 7px 9px;
     }
-    .mini .k { font-size: 0.72rem; color: var(--muted); }
-    .mini .v { font-size: 0.96rem; font-weight: 700; margin-top: 2px; }
+    .mini .k { font-size: 0.68rem; color: var(--muted); }
+    .mini .v { font-size: 0.9rem; font-weight: 700; margin-top: 1px; }
     .note {
-      font-size: 0.77rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      line-height: 1.4;
-      margin-bottom: 10px;
+      line-height: 1.35;
+      margin-bottom: 8px;
     }
     .warn-text {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       color: #fcd34d;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       display: none;
     }
     .warn-text.show { display: block; }
 
-    /* Forms */
+    /* Card Bottom Action Bar */
+    .card-action-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: auto;
+    }
+    .card-action-bar .btn-main {
+      flex: 1;
+    }
+
+    /* Calibration Section */
     .form-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
-      margin-bottom: 10px;
-    }
-    .form-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     @media (max-width: 720px) {
-      .form-grid-3, .form-grid-2 { grid-template-columns: 1fr; }
+      .form-grid-3 { grid-template-columns: 1fr; }
     }
-    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
     input {
       width: 100%;
-      padding: 9px 10px;
-      border-radius: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
       border: 1px solid var(--border-soft);
       background: rgba(7, 19, 36, 0.9);
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       outline: none;
     }
     input:focus { border-color: var(--cyan); }
@@ -296,19 +285,27 @@
       cursor: pointer;
       user-select: none;
     }
-    .collapsible-body { display: none; margin-top: 12px; }
+    .collapsible-body { display: none; margin-top: 10px; }
     .collapsible.open .collapsible-body { display: block; }
     .log {
       background: rgba(5, 12, 23, 0.92);
       border: 1px solid var(--border-soft);
-      border-radius: 10px;
+      border-radius: 8px;
       padding: 10px;
       min-height: 100px;
-      max-height: 220px;
+      max-height: 200px;
       overflow-y: auto;
       font-family: ui-monospace, Consolas, monospace;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       white-space: pre-wrap;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -317,113 +314,127 @@
     <div class="header">
       <h1>IoT Command Center</h1>
       <div class="sub">Sumber: MQTT WSS + Auto-LAN · ESP1 · ESP2 · ESP3</div>
-
-      <div id="statusDrawer" class="status-drawer">
-        <div class="status-drawer-top">
-          <button id="drawerToggleBtn" class="drawer-toggle" onclick="toggleStatusDrawer()">Hide ▲</button>
-        </div>
-        <div class="status-pills">
-          <span id="badgeLink" class="badge b-err"><span class="dot"></span>LAN/MQTT: PUTUS</span>
-          <span id="badgeNode" class="badge b-err">ESP2: OFFLINE</span>
-          <span id="badgeSeq" class="badge">Seq: -</span>
-          <span id="badgeClock" class="badge">Jam ESP2: --:--</span>
-          <button class="btn btn-sm" onclick="refreshAll(true)">↻ Refresh</button>
-        </div>
-      </div>
     </div>
 
     <div class="grid-3">
       <!-- ESP2 -->
       <div class="card">
-        <div class="card-top">
-          <div>
-            <div class="card-title">ESP2 · Kontrol Pompa &amp; Toren</div>
-            <div id="ipEsp2Label" class="card-ip">192.168.1.222</div>
+        <div>
+          <div class="card-top">
+            <div>
+              <div class="card-title">ESP2 · Kontrol Pompa &amp; Toren</div>
+              <div id="ipEsp2Label" class="card-ip">192.168.1.222</div>
+            </div>
+            <span id="esp2StateBadge" class="badge b-err">OFFLINE</span>
           </div>
-          <span id="esp2StateBadge" class="badge b-err">OFFLINE</span>
+
+          <div class="tank-row">
+            <div class="tank-box"><div id="tankFill" class="tank-fill"></div></div>
+            <div class="tank-meta">
+              <div id="levelText" class="level-big">--%</div>
+
+              <div class="meta-line">
+                <div id="distText" class="dist-sub">Jarak Terfilter: --.- cm</div>
+              </div>
+
+              <div class="meta-line">
+                <div>
+                  <div id="rssiText" class="dist-sub">RSSI Wi-Fi: - dBm</div>
+                  <div id="modeText" class="mode-inline"><span class="dot"></span>Mode: AUTO</div>
+                </div>
+                <div class="spark-wrap">
+                  <svg width="72" height="22" viewBox="0 0 78 26" aria-hidden="true">
+                    <polyline id="sparkLine" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="tank-row">
-          <div class="tank-box"><div id="tankFill" class="tank-fill"></div></div>
-          <div class="tank-meta">
-            <div id="levelText" class="level-big">--%</div>
-
-            <div class="meta-line">
-              <div id="distText" class="dist-sub">Jarak Terfilter: --.- cm</div>
-              <button class="btn-json" title="Buka JSON ESP2" onclick="openJson('esp2')">&lt;/&gt;</button>
-            </div>
-
-            <div class="meta-line">
-              <div>
-                <div id="rssiText" class="dist-sub">RSSI Wi-Fi: - dBm</div>
-                <div id="modeText" class="mode-inline"><span class="dot"></span>Mode: AUTO</div>
-              </div>
-              <div class="spark-wrap">
-                <svg width="78" height="26" viewBox="0 0 78 26" aria-hidden="true">
-                  <polyline id="sparkLine" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="" />
-                </svg>
-              </div>
-            </div>
+        <div>
+          <div class="esp2-control-row">
+            <button id="btnPumpToggle" class="btn btn-red" onclick="togglePump()">Pompa: OFF</button>
+            <button id="btnBuzToggle" class="btn btn-red" onclick="sendCmd('BUZ_TOGGLE')">Buzzer: OFF</button>
+            <button id="btnModeToggle" class="btn btn-mode-auto" onclick="toggleMode()">Mode: AUTO</button>
           </div>
-        </div>
 
-        <div class="btn-grid-3">
-          <button id="btnPumpToggle" class="btn btn-red" onclick="togglePump()">Pompa: OFF</button>
-          <button id="btnBuzToggle" class="btn btn-red" onclick="sendCmd('BUZ_TOGGLE')">Buzzer: OFF</button>
-          <button id="btnModeToggle" class="btn btn-mode-auto" onclick="toggleMode()">Mode: AUTO</button>
+          <div class="esp2-status-row">
+            <div class="esp2-status-pills">
+              <span id="badgeLink" class="badge b-err"><span class="dot"></span>MQTT: PUTUS</span>
+              <span id="badgeNode" class="badge b-err">ESP2: OFF</span>
+              <span id="badgeSeq" class="badge">Seq: -</span>
+              <span id="badgeClock" class="badge">Jam: --:--</span>
+              <span id="btnRefresh" class="badge" style="cursor:pointer;" onclick="refreshAll(true)">↻ Refresh</span>
+              <span id="btnStatusToggle" class="badge" style="cursor:pointer;" onclick="openJson('esp2')">Buka</span>
+            </div>
+            <button class="btn-json" title="Buka JSON ESP2" onclick="openJson('esp2')">&lt;/&gt;</button>
+          </div>
         </div>
       </div>
 
       <!-- ESP1 -->
       <div class="card">
-        <div class="card-top">
-          <div>
-            <div class="card-title">ESP1 · Sensor Ultrasonik Menara</div>
-            <div id="ipEsp1Label" class="card-ip">192.168.1.111</div>
+        <div>
+          <div class="card-top">
+            <div>
+              <div class="card-title">ESP1 · Sensor Ultrasonik Menara</div>
+              <div id="ipEsp1Label" class="card-ip">192.168.1.111</div>
+            </div>
+            <span id="esp1StateBadge" class="badge b-err">OFFLINE</span>
           </div>
-          <span id="esp1StateBadge" class="badge b-err">OFFLINE</span>
+
+          <div class="mini-grid">
+            <div class="mini"><div class="k">Jarak Mentah (via ESP2)</div><div id="esp1Dist" class="v">--.-- cm</div></div>
+            <div class="mini"><div class="k">Update Terakhir</div><div id="esp1Age" class="v">- detik lalu</div></div>
+            <div class="mini"><div class="k">Kalibrasi 0% (Dasar)</div><div id="calEmptyDisp" class="v">15.0 cm</div></div>
+            <div class="mini"><div class="k">Kalibrasi 100% (Sensor)</div><div id="calFullDisp" class="v">25.0 cm</div></div>
+          </div>
+
+          <div id="esp1CalWarn" class="warn-text"></div>
+          <div class="note">
+            Interval ESP1: 1,5s saat pompa ON, 25s saat OFF, hold 12m setelah penuh. AUTO: ≤20% ON, ≥23% mute reset, 100% OFF.
+          </div>
         </div>
 
-        <div class="mini-grid">
-          <div class="mini"><div class="k">Jarak Mentah (via ESP2)</div><div id="esp1Dist" class="v">--.-- cm</div></div>
-          <div class="mini"><div class="k">Update Terakhir</div><div id="esp1Age" class="v">- detik lalu</div></div>
-          <div class="mini"><div class="k">Kalibrasi 0% (Dasar)</div><div id="calEmptyDisp" class="v">15.0 cm</div></div>
-          <div class="mini"><div class="k">Kalibrasi 100% (Sensor)</div><div id="calFullDisp" class="v">25.0 cm</div></div>
+        <div class="card-action-bar">
+          <button class="btn btn-blue btn-main" onclick="openJson('esp1')" title="Jika ESP1 sedang hold/sleep, pakai data terakhir dari ESP2">Cek Data ESP1</button>
+          <button class="btn-json" onclick="openJson('esp1')">&lt;/&gt;</button>
         </div>
-
-        <div id="esp1CalWarn" class="warn-text"></div>
-        <div class="note">
-          Interval ESP1: 1,5s saat pompa ON, 25s saat OFF, hold 12m setelah penuh. AUTO: ≤20% ON, ≥23% mute reset, 100% OFF.
-        </div>
-        <button class="btn btn-blue" style="width:100%;" onclick="openJson('esp1')" title="Jika ESP1 sedang hold/sleep, pakai data terakhir dari ESP2">Cek Data ESP1</button>
       </div>
 
       <!-- ESP3 -->
       <div class="card">
-        <div class="card-top">
-          <div>
-            <div class="card-title">ESP3 · Panel Dinding LCD &amp; Tombol</div>
-            <div id="ipEsp3Label" class="card-ip">192.168.1.118</div>
+        <div>
+          <div class="card-top">
+            <div>
+              <div class="card-title">ESP3 · Panel Dinding LCD &amp; Tombol</div>
+              <div id="ipEsp3Label" class="card-ip">192.168.1.118</div>
+            </div>
+            <span class="badge b-cyan">UDP SYNC</span>
           </div>
-          <span class="badge b-cyan">UDP SYNC</span>
+
+          <div class="mini-grid">
+            <div class="mini"><div class="k">Jalur Komunikasi</div><div class="v">HTTP Lokal → ESP2</div></div>
+            <div class="mini"><div class="k">Sinkron Wi-Fi</div><div class="v">UDP 12345</div></div>
+            <div class="mini"><div class="k">LCD 1602 I2C</div><div class="v">4 Mode Teks</div></div>
+            <div class="mini"><div class="k">Tinggi Toren</div><div id="calHeightDisp" class="v">110.0 cm</div></div>
+          </div>
+
+          <div class="note">
+            Menerima SET_CAL &amp; SET_WIFI otomatis dari broadcast UDP ESP2 dan menyimpan ke EEPROM.
+          </div>
         </div>
 
-        <div class="mini-grid">
-          <div class="mini"><div class="k">Jalur Komunikasi</div><div class="v">HTTP Lokal → ESP2</div></div>
-          <div class="mini"><div class="k">Sinkron Wi-Fi</div><div class="v">UDP 12345</div></div>
-          <div class="mini"><div class="k">LCD 1602 I2C</div><div class="v">4 Mode Teks</div></div>
-          <div class="mini"><div class="k">Tinggi Toren</div><div id="calHeightDisp" class="v">110.0 cm</div></div>
+        <div class="card-action-bar">
+          <button class="btn btn-blue btn-main" onclick="openNodeUrl('esp3')">Buka IP ESP3</button>
+          <button class="btn-json" onclick="openNodeUrl('esp3')">&lt;/&gt;</button>
         </div>
-
-        <div class="note">
-          Menerima SET_CAL &amp; SET_WIFI otomatis dari broadcast UDP ESP2 dan menyimpan ke EEPROM.
-        </div>
-        <button class="btn btn-blue" style="width:100%;" onclick="openNodeUrl('esp3')">Buka IP ESP3</button>
       </div>
     </div>
 
     <!-- Kalibrasi -->
-    <div class="card">
+    <div class="card" style="margin-bottom: 14px;">
       <div class="card-top">
         <div class="card-title">Kalibrasi Toren (Persisten di NVS / EEPROM)</div>
         <span id="calHint" class="badge b-cyan">0%: 15cm · 100%: 25cm</span>
@@ -443,7 +454,7 @@
     </div>
 
     <!-- Log (Hide/Open) -->
-    <div id="secLog" class="card collapsible">
+    <div id="secLog" class="card collapsible" style="margin-bottom: 14px;">
       <div class="collapsible-head" onclick="toggleSection('secLog')">
         <div class="card-title">Log Koneksi &amp; Perintah</div>
         <div style="display:flex; gap:6px; align-items:center;">
@@ -457,13 +468,13 @@
     </div>
 
     <!-- Pengaturan IP & Wi-Fi (Hide/Open) -->
-    <div id="secCfg" class="card collapsible">
+    <div id="secCfg" class="card collapsible" style="margin-bottom: 14px;">
       <div class="collapsible-head" onclick="toggleSection('secCfg')">
         <div class="card-title">Pengaturan IP Node &amp; Sinkronisasi Wi-Fi</div>
         <span id="tgl-secCfg" class="badge btn-sm">Buka</span>
       </div>
       <div class="collapsible-body">
-        <div class="form-grid-2">
+        <div class="form-grid-2" style="margin-bottom: 10px;">
           <div><label for="ipEsp2">IP ESP2</label><input id="ipEsp2" value="192.168.1.222" /></div>
           <div><label for="ssidInput">SSID Wi-Fi</label><input id="ssidInput" value="IOT" /></div>
           <div><label for="ipEsp1">IP ESP1</label><input id="ipEsp1" value="192.168.1.111" /></div>
@@ -511,13 +522,6 @@
     function toFinite(val, fallback) {
       const n = Number(val);
       return Number.isFinite(n) ? n : fallback;
-    }
-
-    function toggleStatusDrawer() {
-      const box = document.getElementById("statusDrawer");
-      const btn = document.getElementById("drawerToggleBtn");
-      box.classList.toggle("collapsed");
-      btn.textContent = box.classList.contains("collapsed") ? "Show ▼" : "Hide ▲";
     }
 
     function toggleSection(id) {
@@ -634,10 +638,10 @@
     function updateFreshnessUi() {
       const now = Date.now();
       const linkBadge = document.getElementById("badgeLink");
-      if (lanConnected && mqttConnected) setBadge(linkBadge, "LAN+MQTT: OK", "b-ok", true);
+      if (lanConnected && mqttConnected) setBadge(linkBadge, "MQTT: OK", "b-ok", true);
       else if (mqttConnected) setBadge(linkBadge, "MQTT: OK", "b-ok", true);
       else if (lanConnected) setBadge(linkBadge, "LAN: OK", "b-ok", true);
-      else setBadge(linkBadge, "LAN/MQTT: PUTUS", "b-err", true);
+      else setBadge(linkBadge, "MQTT: PUTUS", "b-err", true);
 
       const esp2Age = lastPayloadMs ? Math.floor((now - lastPayloadMs) / 1000) : 9999;
       const isLive = (mqttConnected || lanConnected) && (lanConnected || lwtOnline) && esp2Age <= STALE_SEC;
@@ -648,7 +652,7 @@
         setBadge(nodeBadge, `ESP2: LIVE (${esp2Age}s)`, "b-ok");
         setBadge(esp2Badge, "LIVE", "b-ok");
       } else {
-        setBadge(nodeBadge, "ESP2: OFFLINE", "b-err");
+        setBadge(nodeBadge, "ESP2: OFF", "b-err");
         setBadge(esp2Badge, "OFFLINE", "b-err");
       }
 
@@ -782,7 +786,7 @@
       }
 
       document.getElementById("badgeSeq").textContent = `Seq: ${data.seq ?? "-"}`;
-      document.getElementById("badgeClock").textContent = `Jam ESP2: ${data.time || "--:--"}`;
+      document.getElementById("badgeClock").textContent = `Jam: ${data.time || "--:--"}`;
 
       setControlsBusy(false);
       updateFreshnessUi();
@@ -871,7 +875,7 @@
       setControlsBusy(true);
       logMsg(`CMD ${cmd}`);
       const mqttSent = Boolean(mqttClient && mqttConnected);
-      if (mqttSent) mqttClient.publish(TOPIC_CMD, JSON.stringify({ cmd }));
+      if (mqttSent) mqttClient.publish(TOPIC_CMD, JSON.stringify({cmd}));
 
       if (IS_HTTPS_PAGE) {
         if (!mqttSent) {
@@ -947,7 +951,7 @@
     function openJson(node) {
       const ips = getIps();
       if (node === "esp1" && latestStatus && !lanConnected) {
-        logMsg(`Info: ESP1 mungkin hold/sleep; terakhir via ESP2 dist=${latestStatus.distance ?? "-"}cm age=${latestStatus.esp1_age ?? "-"}s.`);
+        logMsg(`Info: ESP1 mungkin hold; terakhir via ESP2 dist=${latestStatus.distance ?? "-"}cm age=${latestStatus.esp1_age ?? "-"}s.`);
       }
       window.open(`http://${node === "esp1" ? ips.esp1 : ips.esp2}/status`, "_blank");
     }
