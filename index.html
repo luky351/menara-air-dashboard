@@ -163,6 +163,110 @@
     .warn-text.show { display: block; }
     .ok-text { font-size: 0.72rem; color: #86efac; margin-top: 6px; min-height: 16px; }
 
+    .lcd-preview-box {
+      background: linear-gradient(180deg, #0b3363, #082347);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-bottom: 7px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: #bae6fd;
+    }
+    .lcd-preview-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.64rem;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+    }
+    .lcd-preview-lines {
+      font-size: 0.78rem;
+      line-height: 1.32;
+      letter-spacing: 0.05em;
+      white-space: pre;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lcd-pill-bar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+    .mode-pill {
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 5px 2px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mode-pill.default-sel {
+      background: rgba(2, 132, 199, 0.35);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    .mode-pill.active-now {
+      box-shadow: inset 0 0 0 1px rgba(134, 239, 172, 0.9);
+      color: #ffffff;
+    }
+    .mode-pill.auto-on {
+      background: rgba(22, 163, 74, 0.25);
+      border-color: rgba(34, 197, 94, 0.72);
+      color: #86efac;
+    }
+    .lcd-ref-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+    .lcd-ref-item {
+      border: 1px solid var(--border-soft);
+      background: rgba(10, 26, 48, 0.78);
+      border-radius: 6px;
+      padding: 4px 6px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+    }
+    .lcd-ref-item.is-default {
+      border-color: var(--cyan);
+      background: rgba(2, 132, 199, 0.2);
+    }
+    .lcd-ref-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 1px;
+    }
+    .lcd-ref-code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.56rem;
+      line-height: 1.2;
+      color: #cbd5e1;
+      white-space: pre;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tag-mini {
+      padding: 0 4px;
+      border-radius: 999px;
+      font-size: 0.52rem;
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+    }
+    .tag-mini.follow {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+
     .card-action-bar { display: flex; gap: 6px; align-items: center; margin-top: auto; }
     .card-action-bar .btn-main { flex: 1; }
 
@@ -192,7 +296,7 @@
   <div class="wrap">
     <div class="header">
       <h1>IoT Command Center</h1>
-      <div class="sub">Sumber: MQTT WSS + Auto-LAN · ESP1 · ESP2 · ESP3</div>
+      <div class="sub">Sumber: MQTT WSS + Auto-LAN · ESP1 · ESP2 · ESP3 (5-Mode LCD)</div>
     </div>
 
     <div class="grid-3">
@@ -286,22 +390,39 @@
               <div class="card-title">ESP3 · Panel Dinding LCD &amp; Tombol</div>
               <div id="ipEsp3Label" class="card-ip">192.168.1.118</div>
             </div>
-            <span class="badge b-cyan">UDP SYNC</span>
+            <span id="esp3StateBadge" class="badge b-cyan">DEF M5 · AUTO</span>
+          </div>
+
+          <div class="lcd-preview-box">
+            <div class="lcd-preview-top">
+              <span id="esp3ModeLabel">LCD Mode 5 (Auto)</span>
+              <span id="esp3LinkLabel">LAN: -</span>
+            </div>
+            <div id="esp3LcdRow0" class="lcd-preview-lines">--:-- / 1/2/26</div>
+            <div id="esp3LcdRow1" class="lcd-preview-lines">--% P=X B=X --</div>
+          </div>
+
+          <div class="lcd-pill-bar">
+            <button id="mBtn0" class="mode-pill" onclick="setEsp3Default(0)">M1</button>
+            <button id="mBtn1" class="mode-pill" onclick="setEsp3Default(1)">M2</button>
+            <button id="mBtn2" class="mode-pill" onclick="setEsp3Default(2)">M3</button>
+            <button id="mBtn3" class="mode-pill" onclick="setEsp3Default(3)">M4</button>
+            <button id="mBtn4" class="mode-pill default-sel" onclick="setEsp3Default(4)">M5</button>
+            <button id="mBtnAuto" class="mode-pill auto-on" onclick="toggleEsp3Auto()">Auto</button>
           </div>
 
           <div class="mini-grid">
-            <div class="mini"><div class="k">Jalur Komunikasi</div><div class="v">HTTP Lokal → ESP2</div></div>
-            <div class="mini"><div class="k">Sinkron Wi-Fi</div><div class="v">UDP 12345</div></div>
-            <div class="mini"><div class="k">LCD 1602 I2C</div><div class="v">4 Mode Teks</div></div>
+            <div class="mini"><div class="k">LCD 1602 I2C</div><div id="esp3PageDisp" class="v">Mode 5/5</div></div>
             <div class="mini"><div class="k">Tinggi Toren</div><div id="calHeightDisp" class="v">110.0 cm</div></div>
           </div>
 
-          <div class="note">Menerima SET_CAL &amp; SET_WIFI otomatis dari broadcast UDP ESP2 dan menyimpan ke EEPROM.</div>
+          <div id="lcdRefGrid" class="lcd-ref-grid"></div>
+          <div id="esp3RuleNote" class="note">Default M5 · Pompa ON → M1 · Mati → Kembali ke M5.</div>
         </div>
 
         <div class="card-action-bar">
           <button class="btn btn-blue btn-main" onclick="openNodeUrl('esp3')">Buka IP ESP3</button>
-          <button class="btn-json" onclick="openNodeUrl('esp3')">&lt;/&gt;</button>
+          <button class="btn-json" onclick="openJson('esp3')">&lt;/&gt;</button>
         </div>
       </div>
     </div>
@@ -361,21 +482,26 @@
   </div>
 
   <script>
-    const MQTT_WSS_URL = "wss://broker.emqx.io:8084/mqtt";
-    const TOPIC_STATUS = "menaraair/esp2/status";
-    const TOPIC_STATE  = "menaraair/esp2/state";
-    const TOPIC_CMD    = "menaraair/esp2/cmd";
-    const TOPIC_CAL    = "menaraair/esp2/cal";
-    const TOPIC_WIFI   = "menaraair/esp2/wifi";
+    const MQTT_WSS_URL   = "wss://broker.emqx.io:8084/mqtt";
+    const TOPIC_STATUS   = "menaraair/esp2/status";
+    const TOPIC_STATE    = "menaraair/esp2/state";
+    const TOPIC_CMD      = "menaraair/esp2/cmd";
+    const TOPIC_CAL      = "menaraair/esp2/cal";
+    const TOPIC_WIFI     = "menaraair/esp2/wifi";
+    const TOPIC_ESP3_CMD = "menaraair/esp3/cmd";
 
     const STALE_SEC        = 25;
     const ESP1_WARN_SEC    = 45;
     const ESP1_OFFLINE_SEC = 900;
     const IS_HTTPS_PAGE    = location.protocol === "https:";
 
-    let mqttClient = null, mqttConnected = false, lanConnected = false, lwtOnline = false;
-    let lastPayloadMs = 0, lastSeq = -1, latestStatus = null;
+    let mqttClient = null, mqttConnected = false, lanConnected = false, esp3LanOk = false, lwtOnline = false;
+    let lastPayloadMs = 0, lastSeq = -1, latestStatus = null, latestEsp3Status = null;
     let cmdLockTimer = null, lastCmdSentAt = 0, mixedContentLogged = false;
+
+    let defaultLcdPage = 4; // 0..4 => M1..M5
+    let uiAutoLcd = true;
+    let lastEsp3SyncMs = 0;
 
     let esp1LastSeenMs = 0, esp1SeenFlag = false;
     let esp1HoldActive = false, esp1HoldRemainingSec = 0, esp1HoldUpdatedMs = 0;
@@ -384,6 +510,20 @@
     function toFinite(val, fallback) {
       const n = Number(val);
       return Number.isFinite(n) ? n : fallback;
+    }
+
+    function loadSavedLcdPref() {
+      try {
+        const raw = localStorage.getItem("menara_esp3_lcd");
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (Number.isInteger(p.defaultPage) && p.defaultPage >= 0 && p.defaultPage <= 4) defaultLcdPage = p.defaultPage;
+        if (typeof p.auto === "boolean") uiAutoLcd = p.auto;
+      } catch (_) {}
+    }
+
+    function saveLcdPref() {
+      localStorage.setItem("menara_esp3_lcd", JSON.stringify({ defaultPage: defaultLcdPage, auto: uiAutoLcd }));
     }
 
     function toggleSection(id) {
@@ -482,6 +622,115 @@
       return Math.max(0, esp1HoldRemainingSec - Math.floor((now - esp1HoldUpdatedMs) / 1000));
     }
 
+    async function postEsp3Control(payload) {
+      lastEsp3SyncMs = Date.now();
+      if (mqttClient && mqttConnected) {
+        mqttClient.publish(TOPIC_ESP3_CMD, JSON.stringify(payload));
+      }
+      if (IS_HTTPS_PAGE) {
+        logMsg(`ESP3 CMD (MQTT): ${JSON.stringify(payload)}`);
+        return;
+      }
+      const ips = getIps();
+      try {
+        const res = await fetch(`http://${ips.esp3}/lcd`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        logMsg(`ESP3 CMD (${res.ok ? "LAN OK" : "LAN ERR"}): ${JSON.stringify(payload)}`);
+      } catch (_) {
+        logMsg(`ESP3 CMD gagal LAN: ${JSON.stringify(payload)}`);
+      }
+    }
+
+    function setEsp3Default(pageIdx) {
+      defaultLcdPage = Math.max(0, Math.min(4, Number(pageIdx)));
+      saveLcdPref();
+      renderEsp3Ui();
+      postEsp3Control({ default_page: defaultLcdPage, auto: uiAutoLcd });
+    }
+
+    function toggleEsp3Auto() {
+      uiAutoLcd = !uiAutoLcd;
+      saveLcdPref();
+      renderEsp3Ui();
+      postEsp3Control({ auto: uiAutoLcd, default_page: defaultLcdPage });
+    }
+
+    function renderEsp3Ui() {
+      const s = latestStatus || {};
+      const e3 = latestEsp3Status || {};
+      const pumpOn = e3.pump_on !== undefined ? Boolean(e3.pump_on) : Boolean(s.pump_on);
+      const buzOn = e3.buzzer_on !== undefined ? Boolean(e3.buzzer_on) : Boolean(s.buzzer_on);
+      const buzMuted = e3.buzzer_muted !== undefined ? Boolean(e3.buzzer_muted) : Boolean(s.buzzer_muted);
+      const lvl = toFinite(e3.level, toFinite(s.level, null));
+      const dist = toFinite(e3.distance, toFinite(s.distance, null));
+
+      const clockTxt = (e3.time && e3.time !== "--:--") ? e3.time : ((s.time && s.time !== "--:--") ? s.time : "--:--");
+      const dateTxt = e3.date || s.date || "1/2/26";
+      const lvlTxt = lvl !== null ? `${Math.round(lvl)}%` : "--%";
+      const distCmTxt = dist !== null ? `${dist.toFixed(1)}cm` : "--.-cm";
+      const distIntTxt = dist !== null ? `${Math.round(dist)}` : "--";
+      const pCode = pumpOn ? "P=O" : "P=X";
+      const bCode = (buzOn && !buzMuted) ? "B=O" : "B=X";
+      const ip3 = (document.getElementById("ipEsp3Label").textContent || "192.168.1.118").split(".").pop();
+      const rssi3 = e3.rssi ?? s.rssi ?? "-";
+      const seq3 = e3.seq ?? s.seq ?? "-";
+      const esp2Stale = !lastPayloadMs || ((Date.now() - lastPayloadMs) / 1000) > STALE_SEC;
+
+      const effectivePage = (uiAutoLcd && pumpOn)
+        ? 0
+        : (Number.isInteger(e3.page) && !uiAutoLcd ? e3.page : defaultLcdPage);
+
+      const modes = [
+        { id: 0, name: "M1", r0: `LVL:${lvlTxt} ${distCmTxt}`, r1: `${(s.mode || "AUTO").slice(0,4)} ${pCode} ${bCode}` },
+        { id: 1, name: "M2", r0: `H:${Math.round(toFinite(s.cal_height,110))} E:${Math.round(toFinite(s.cal_empty,105))}`, r1: `F:${Math.round(toFinite(s.cal_full,25))} D5/6/7` },
+        { id: 2, name: "M3", r0: `ESP2:${esp2Stale ? "STALE" : "OK"} ${clockTxt}`, r1: `IP:.${ip3} ${rssi3}dBm` },
+        { id: 3, name: "M4", r0: `JAM:${clockTxt} ${seq3}`, r1: `UDP:12345 ${esp2Stale ? "WAIT" : "SYNC"}` },
+        { id: 4, name: "M5", r0: `${clockTxt} / ${dateTxt}`, r1: `${lvlTxt} ${pCode} ${bCode} ${distIntTxt}` }
+      ];
+
+      const activeM = modes[effectivePage] || modes[4];
+      document.getElementById("esp3ModeLabel").textContent = `LCD Mode ${effectivePage + 1} (${uiAutoLcd ? "Auto" : "Man"})`;
+      document.getElementById("esp3LinkLabel").textContent = esp3LanOk ? "LAN: OK" : (IS_HTTPS_PAGE ? "HTTPS" : "LAN: -");
+      document.getElementById("esp3LcdRow0").textContent = activeM.r0;
+      document.getElementById("esp3LcdRow1").textContent = activeM.r1;
+
+      for (let i = 0; i < 5; i++) {
+        const b = document.getElementById("mBtn" + i);
+        if (!b) continue;
+        b.classList.toggle("default-sel", defaultLcdPage === i);
+        b.classList.toggle("active-now", effectivePage === i);
+      }
+      const autoBtn = document.getElementById("mBtnAuto");
+      autoBtn.textContent = uiAutoLcd ? "Auto" : "Man";
+      autoBtn.className = uiAutoLcd ? "mode-pill auto-on" : "mode-pill default-sel";
+
+      document.getElementById("esp3PageDisp").textContent = `Mode ${effectivePage + 1}/5`;
+
+      const refGrid = document.getElementById("lcdRefGrid");
+      refGrid.innerHTML = modes.map((m) => {
+        const isDef = defaultLcdPage === m.id;
+        const tag = isDef
+          ? `<span class="tag-mini">DEFAULT</span>`
+          : (uiAutoLcd ? `<span class="tag-mini follow">AUTO→M1</span>` : "");
+        return `
+          <button type="button" class="lcd-ref-item ${isDef ? "is-default" : ""}" onclick="setEsp3Default(${m.id})">
+            <div class="lcd-ref-head"><span>${m.name}</span>${tag}</div>
+            <div class="lcd-ref-code">${m.r0}\n${m.r1}</div>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("esp3RuleNote").textContent =
+        `Default M${defaultLcdPage + 1} · Pompa ON → M1 · Mati → Kembali ke M${defaultLcdPage + 1}.`;
+
+      const badge = document.getElementById("esp3StateBadge");
+      if (uiAutoLcd && pumpOn) setBadge(badge, `M1 (DEF M${defaultLcdPage + 1})`, "b-ok");
+      else setBadge(badge, `MODE ${effectivePage + 1} · ${uiAutoLcd ? "AUTO" : "MAN"}`, "b-cyan");
+    }
+
     function updateFreshnessUi() {
       const now = Date.now();
       const linkBadge = document.getElementById("badgeLink");
@@ -521,6 +770,8 @@
         esp1AgeEl.textContent = "- detik lalu";
         setBadge(esp1Badge, esp1Fault ? "FAULT" : "OFFLINE", "b-err");
       }
+
+      renderEsp3Ui();
     }
 
     function renderStatus(data, source) {
@@ -663,22 +914,46 @@
     async function pollLanStatus() {
       if (IS_HTTPS_PAGE) {
         lanConnected = false;
+        esp3LanOk = false;
         if (!mixedContentLogged) { mixedContentLogged = true; logMsg("Info: HTTPS aktif, Auto-LAN dilewati; memakai MQTT WSS."); }
         updateFreshnessUi();
         return;
       }
       const ips = getIps();
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 1600);
+
+      const ctrl2 = new AbortController();
+      const t2 = setTimeout(() => ctrl2.abort(), 1600);
       try {
-        const res = await fetch(`http://${ips.esp2}/status`, { signal: ctrl.signal });
-        clearTimeout(t);
+        const res = await fetch(`http://${ips.esp2}/status`, { signal: ctrl2.signal });
+        clearTimeout(t2);
         if (!res.ok) throw new Error("HTTP " + res.status);
         lanConnected = true;
         renderStatus(await res.json(), "LAN");
       } catch (_) {
-        clearTimeout(t); lanConnected = false; updateFreshnessUi();
+        clearTimeout(t2); lanConnected = false;
       }
+
+      const ctrl3 = new AbortController();
+      const t3 = setTimeout(() => ctrl3.abort(), 1600);
+      try {
+        const res3 = await fetch(`http://${ips.esp3}/status`, { signal: ctrl3.signal });
+        clearTimeout(t3);
+        if (!res3.ok) throw new Error("HTTP " + res3.status);
+        const e3Json = await res3.json();
+        latestEsp3Status = e3Json;
+        if ((Date.now() - lastEsp3SyncMs) > 2500) {
+          if (typeof e3Json.auto_lcd === "boolean") uiAutoLcd = e3Json.auto_lcd;
+          if (Number.isInteger(e3Json.default_page) && e3Json.default_page >= 0 && e3Json.default_page <= 4) {
+            defaultLcdPage = e3Json.default_page;
+          }
+          saveLcdPref();
+        }
+        esp3LanOk = true;
+      } catch (_) {
+        clearTimeout(t3); esp3LanOk = false;
+      }
+
+      updateFreshnessUi();
     }
 
     async function sendCmd(cmd) {
@@ -765,7 +1040,8 @@
       if (node === "esp1" && latestStatus && !lanConnected) {
         logMsg(`Info: ESP1 mungkin hold; terakhir via ESP2 dist=${latestStatus.distance ?? "-"}cm age=${latestStatus.esp1_age ?? "-"}s.`);
       }
-      window.open(`http://${node === "esp1" ? ips.esp1 : ips.esp2}/status`, "_blank");
+      const targetIp = node === "esp1" ? ips.esp1 : (node === "esp3" ? ips.esp3 : ips.esp2);
+      window.open(`http://${targetIp}/status`, "_blank");
     }
 
     function openNodeUrl(node) {
@@ -780,6 +1056,8 @@
     }
 
     loadSavedIps();
+    loadSavedLcdPref();
+    renderEsp3Ui();
     connectMqtt();
     pollLanStatus();
     setInterval(pollLanStatus, 5000);
