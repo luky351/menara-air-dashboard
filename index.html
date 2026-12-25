@@ -171,6 +171,17 @@
       margin-bottom: 7px;
       font-family: ui-monospace, Consolas, monospace;
       color: #bae6fd;
+      transition: opacity 0.2s ease, background 0.2s ease;
+    }
+    .lcd-preview-box.bl-off {
+      background: linear-gradient(180deg, #091729, #06101c);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #94a3b8;
+    }
+    .lcd-preview-box.is-sleep {
+      background: #050a12;
+      border-color: rgba(148, 163, 184, 0.2);
+      color: #475569;
     }
     .lcd-preview-top {
       display: flex;
@@ -393,7 +404,7 @@
             <span id="esp3StateBadge" class="badge b-cyan">DEF M5 · AUTO</span>
           </div>
 
-          <div class="lcd-preview-box">
+          <div id="lcdPreviewBox" class="lcd-preview-box">
             <div class="lcd-preview-top">
               <span id="esp3ModeLabel">LCD Mode 5 (Auto)</span>
               <span id="esp3LinkLabel">LAN: -</span>
@@ -411,12 +422,19 @@
             <button id="mBtnAuto" class="mode-pill auto-on" onclick="toggleEsp3Auto()">Auto</button>
           </div>
 
+          <div style="display:flex; gap:4px; align-items:center; margin-bottom:7px;">
+            <button id="pwrAuto" class="mode-pill auto-on" style="flex:1;" onclick="setLcdPower('AUTO')">LCD Auto</button>
+            <button id="pwrOn" class="mode-pill" style="flex:1;" onclick="setLcdPower('ON')">Manual ON</button>
+            <button id="pwrOff" class="mode-pill" style="flex:1;" onclick="setLcdPower('OFF')">Manual OFF</button>
+          </div>
+
           <div class="mini-grid">
             <div class="mini"><div class="k">LCD 1602 I2C</div><div id="esp3PageDisp" class="v">Mode 5/5</div></div>
             <div class="mini"><div class="k">Tinggi Toren</div><div id="calHeightDisp" class="v">110.0 cm</div></div>
           </div>
 
           <div id="lcdRefGrid" class="lcd-ref-grid"></div>
+          <div id="lcdSchedInfo" class="note" style="margin-bottom:4px;">Jadwal AUTO: 00–05 Sleep · 05–05:30 NoBL · 05:30–23 Full · 23–24 NoBL</div>
           <div id="esp3RuleNote" class="note">Default M5 · Pompa ON → M1 · Mati → Kembali ke M5.</div>
         </div>
 
@@ -501,6 +519,7 @@
 
     let defaultLcdPage = 4; // 0..4 => M1..M5
     let uiAutoLcd = true;
+    let lcdPwrMode = "AUTO"; // AUTO | MANUAL_ON | MANUAL_OFF
     let lastEsp3SyncMs = 0;
 
     let esp1LastSeenMs = 0, esp1SeenFlag = false;
@@ -519,11 +538,16 @@
         const p = JSON.parse(raw);
         if (Number.isInteger(p.defaultPage) && p.defaultPage >= 0 && p.defaultPage <= 4) defaultLcdPage = p.defaultPage;
         if (typeof p.auto === "boolean") uiAutoLcd = p.auto;
+        if (["AUTO", "MANUAL_ON", "MANUAL_OFF"].includes(p.lcdPwrMode)) lcdPwrMode = p.lcdPwrMode;
       } catch (_) {}
     }
 
     function saveLcdPref() {
-      localStorage.setItem("menara_esp3_lcd", JSON.stringify({ defaultPage: defaultLcdPage, auto: uiAutoLcd }));
+      localStorage.setItem("menara_esp3_lcd", JSON.stringify({
+        defaultPage: defaultLcdPage,
+        auto: uiAutoLcd,
+        lcdPwrMode: lcdPwrMode
+      }));
     }
 
     function toggleSection(id) {
@@ -658,6 +682,13 @@
       postEsp3Control({ auto: uiAutoLcd, default_page: defaultLcdPage });
     }
 
+    function setLcdPower(mode) {
+      lcdPwrMode = mode === "ON" ? "MANUAL_ON" : (mode === "OFF" ? "MANUAL_OFF" : "AUTO");
+      saveLcdPref();
+      renderEsp3Ui();
+      postEsp3Control({ lcd_pwr: mode });
+    }
+
     function renderEsp3Ui() {
       const s = latestStatus || {};
       const e3 = latestEsp3Status || {};
@@ -692,10 +723,17 @@
       ];
 
       const activeM = modes[effectivePage] || modes[4];
-      document.getElementById("esp3ModeLabel").textContent = `LCD Mode ${effectivePage + 1} (${uiAutoLcd ? "Auto" : "Man"})`;
-      document.getElementById("esp3LinkLabel").textContent = esp3LanOk ? "LAN: OK" : (IS_HTTPS_PAGE ? "HTTPS" : "LAN: -");
-      document.getElementById("esp3LcdRow0").textContent = activeM.r0;
-      document.getElementById("esp3LcdRow1").textContent = activeM.r1;
+      const isSleep = Boolean(e3.lcd_sleep);
+      const blOn = e3.bl_on !== undefined ? Boolean(e3.bl_on) : (lcdPwrMode !== "MANUAL_OFF");
+      const phase = e3.lcd_phase || (lcdPwrMode === "AUTO" ? "AUTO" : lcdPwrMode);
+
+      const box = document.getElementById("lcdPreviewBox");
+      box.className = "lcd-preview-box" + (isSleep ? " is-sleep" : (!blOn ? " bl-off" : ""));
+
+      document.getElementById("esp3ModeLabel").textContent = `LCD Mode ${effectivePage + 1} (${phase})`;
+      document.getElementById("esp3LinkLabel").textContent = esp3LanOk ? `LAN: OK · BL:${blOn ? "ON" : "OFF"}` : (IS_HTTPS_PAGE ? "HTTPS" : "LAN: -");
+      document.getElementById("esp3LcdRow0").textContent = isSleep ? "" : activeM.r0;
+      document.getElementById("esp3LcdRow1").textContent = isSleep ? "" : activeM.r1;
 
       for (let i = 0; i < 5; i++) {
         const b = document.getElementById("mBtn" + i);
@@ -706,6 +744,10 @@
       const autoBtn = document.getElementById("mBtnAuto");
       autoBtn.textContent = uiAutoLcd ? "Auto" : "Man";
       autoBtn.className = uiAutoLcd ? "mode-pill auto-on" : "mode-pill default-sel";
+
+      document.getElementById("pwrAuto").className = "mode-pill" + (lcdPwrMode === "AUTO" ? " auto-on" : "");
+      document.getElementById("pwrOn").className = "mode-pill" + (lcdPwrMode === "MANUAL_ON" ? " default-sel" : "");
+      document.getElementById("pwrOff").className = "mode-pill" + (lcdPwrMode === "MANUAL_OFF" ? " default-sel active-now" : "");
 
       document.getElementById("esp3PageDisp").textContent = `Mode ${effectivePage + 1}/5`;
 
@@ -723,12 +765,15 @@
         `;
       }).join("");
 
+      document.getElementById("lcdSchedInfo").textContent =
+        `Fase: ${phase} · AUTO: 00–05 Sleep, 05–05:30 NoBL, 05:30–23 Full, 23–24 NoBL`;
       document.getElementById("esp3RuleNote").textContent =
         `Default M${defaultLcdPage + 1} · Pompa ON → M1 · Mati → Kembali ke M${defaultLcdPage + 1}.`;
 
       const badge = document.getElementById("esp3StateBadge");
-      if (uiAutoLcd && pumpOn) setBadge(badge, `M1 (DEF M${defaultLcdPage + 1})`, "b-ok");
-      else setBadge(badge, `MODE ${effectivePage + 1} · ${uiAutoLcd ? "AUTO" : "MAN"}`, "b-cyan");
+      if (isSleep) setBadge(badge, "SLEEP / OFF", "b-warn");
+      else if (uiAutoLcd && pumpOn) setBadge(badge, `M1 (DEF M${defaultLcdPage + 1})`, "b-ok");
+      else setBadge(badge, `MODE ${effectivePage + 1} · ${lcdPwrMode === "AUTO" ? "AUTO" : "MAN"}`, "b-cyan");
     }
 
     function updateFreshnessUi() {
@@ -945,6 +990,9 @@
           if (typeof e3Json.auto_lcd === "boolean") uiAutoLcd = e3Json.auto_lcd;
           if (Number.isInteger(e3Json.default_page) && e3Json.default_page >= 0 && e3Json.default_page <= 4) {
             defaultLcdPage = e3Json.default_page;
+          }
+          if (["AUTO", "MANUAL_ON", "MANUAL_OFF"].includes(e3Json.lcd_pwr_mode)) {
+            lcdPwrMode = e3Json.lcd_pwr_mode;
           }
           saveLcdPref();
         }
