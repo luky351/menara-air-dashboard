@@ -406,8 +406,8 @@
 
           <div id="lcdPreviewBox" class="lcd-preview-box">
             <div class="lcd-preview-top">
-              <span id="esp3ModeLabel">LCD Mode 5 (Auto)</span>
-              <span id="esp3LinkLabel">LAN: -</span>
+              <span id="esp3ModeLabel">LCD Mode 5 (AUTO)</span>
+              <span id="esp3LinkLabel">MQTT: -</span>
             </div>
             <div id="esp3LcdRow0" class="lcd-preview-lines">--:-- / 1/2/26</div>
             <div id="esp3LcdRow1" class="lcd-preview-lines">--% P=X B=X --</div>
@@ -434,7 +434,7 @@
           </div>
 
           <div id="lcdRefGrid" class="lcd-ref-grid"></div>
-          <div id="lcdSchedInfo" class="note" style="margin-bottom:4px;">Jadwal AUTO: 00–05 Sleep · 05–05:30 NoBL · 05:30–23 Full · 23–24 NoBL</div>
+          <div id="lcdSchedInfo" class="note" style="margin-bottom:4px;">Fase: AUTO · AUTO: 00–05 Sleep, 05–05:30 NoBL, 05:30–23 Full, 23–24 NoBL</div>
           <div id="esp3RuleNote" class="note">Default M5 · Pompa ON → M1 · Mati → Kembali ke M5.</div>
         </div>
 
@@ -500,20 +500,21 @@
   </div>
 
   <script>
-    const MQTT_WSS_URL   = "wss://broker.emqx.io:8084/mqtt";
-    const TOPIC_STATUS   = "menaraair/esp2/status";
-    const TOPIC_STATE    = "menaraair/esp2/state";
-    const TOPIC_CMD      = "menaraair/esp2/cmd";
-    const TOPIC_CAL      = "menaraair/esp2/cal";
-    const TOPIC_WIFI     = "menaraair/esp2/wifi";
-    const TOPIC_ESP3_CMD = "menaraair/esp3/cmd";
+    const MQTT_WSS_URL    = "wss://broker.emqx.io:8084/mqtt";
+    const TOPIC_STATUS    = "menaraair/esp2/status";
+    const TOPIC_STATE     = "menaraair/esp2/state";
+    const TOPIC_CMD       = "menaraair/esp2/cmd";
+    const TOPIC_CAL       = "menaraair/esp2/cal";
+    const TOPIC_WIFI      = "menaraair/esp2/wifi";
+    const TOPIC_ESP3_CMD  = "menaraair/esp3/cmd";
+    const TOPIC_ESP3_STAT = "menaraair/esp3/status";
 
     const STALE_SEC        = 25;
     const ESP1_WARN_SEC    = 45;
     const ESP1_OFFLINE_SEC = 900;
     const IS_HTTPS_PAGE    = location.protocol === "https:";
 
-    let mqttClient = null, mqttConnected = false, lanConnected = false, esp3LanOk = false, lwtOnline = false;
+    let mqttClient = null, mqttConnected = false, lanConnected = false, esp3LanOk = false, esp3MqttOk = false, lwtOnline = false;
     let lastPayloadMs = 0, lastSeq = -1, latestStatus = null, latestEsp3Status = null;
     let cmdLockTimer = null, lastCmdSentAt = 0, mixedContentLogged = false;
 
@@ -689,6 +690,23 @@
       postEsp3Control({ lcd_pwr: mode });
     }
 
+    function applyEsp3StatusPayload(e3Json) {
+      if (!e3Json || typeof e3Json !== "object") return;
+      latestEsp3Status = e3Json;
+      esp3MqttOk = true;
+      if ((Date.now() - lastEsp3SyncMs) > 2500) {
+        if (typeof e3Json.auto_lcd === "boolean") uiAutoLcd = e3Json.auto_lcd;
+        if (Number.isInteger(e3Json.default_page) && e3Json.default_page >= 0 && e3Json.default_page <= 4) {
+          defaultLcdPage = e3Json.default_page;
+        }
+        if (["AUTO", "MANUAL_ON", "MANUAL_OFF"].includes(e3Json.lcd_pwr_mode)) {
+          lcdPwrMode = e3Json.lcd_pwr_mode;
+        }
+        saveLcdPref();
+      }
+      renderEsp3Ui();
+    }
+
     function renderEsp3Ui() {
       const s = latestStatus || {};
       const e3 = latestEsp3Status || {};
@@ -723,15 +741,19 @@
       ];
 
       const activeM = modes[effectivePage] || modes[4];
-      const isSleep = Boolean(e3.lcd_sleep);
-      const blOn = e3.bl_on !== undefined ? Boolean(e3.bl_on) : (lcdPwrMode !== "MANUAL_OFF");
+      const isSleep = Boolean(e3.lcd_sleep) || lcdPwrMode === "MANUAL_OFF";
+      const blOn = e3.bl_on !== undefined ? Boolean(e3.bl_on) : (lcdPwrMode === "MANUAL_ON" || (lcdPwrMode === "AUTO" && !isSleep));
       const phase = e3.lcd_phase || (lcdPwrMode === "AUTO" ? "AUTO" : lcdPwrMode);
 
       const box = document.getElementById("lcdPreviewBox");
       box.className = "lcd-preview-box" + (isSleep ? " is-sleep" : (!blOn ? " bl-off" : ""));
 
+      const linkTxt = esp3LanOk ? `LAN: OK · BL:${blOn ? "ON" : "OFF"}`
+        : (esp3MqttOk ? `MQTT · BL:${blOn ? "ON" : "OFF"}`
+        : (IS_HTTPS_PAGE ? "HTTPS" : "LAN: -"));
+
       document.getElementById("esp3ModeLabel").textContent = `LCD Mode ${effectivePage + 1} (${phase})`;
-      document.getElementById("esp3LinkLabel").textContent = esp3LanOk ? `LAN: OK · BL:${blOn ? "ON" : "OFF"}` : (IS_HTTPS_PAGE ? "HTTPS" : "LAN: -");
+      document.getElementById("esp3LinkLabel").textContent = linkTxt;
       document.getElementById("esp3LcdRow0").textContent = isSleep ? "" : activeM.r0;
       document.getElementById("esp3LcdRow1").textContent = isSleep ? "" : activeM.r1;
 
@@ -933,11 +955,11 @@
       });
       mqttClient.on("connect", () => {
         mqttConnected = true;
-        mqttClient.subscribe([TOPIC_STATUS, TOPIC_STATE]);
+        mqttClient.subscribe([TOPIC_STATUS, TOPIC_STATE, TOPIC_ESP3_STAT]);
         logMsg("MQTT WSS terhubung.");
         updateFreshnessUi();
       });
-      const markDown = () => { if (mqttConnected) { mqttConnected = false; updateFreshnessUi(); } };
+      const markDown = () => { if (mqttConnected) { mqttConnected = false; esp3MqttOk = false; updateFreshnessUi(); } };
       mqttClient.on("offline", markDown);
       mqttClient.on("close", markDown);
       mqttClient.on("error", markDown);
@@ -952,6 +974,11 @@
         }
         if (topic === TOPIC_STATUS) {
           try { renderStatus(JSON.parse(text), "MQTT"); } catch (_) {}
+          return;
+        }
+        if (topic === TOPIC_ESP3_STAT) {
+          if (text === "offline") { esp3MqttOk = false; updateFreshnessUi(); return; }
+          try { applyEsp3StatusPayload(JSON.parse(text)); } catch (_) {}
         }
       });
     }
@@ -984,19 +1011,8 @@
         const res3 = await fetch(`http://${ips.esp3}/status`, { signal: ctrl3.signal });
         clearTimeout(t3);
         if (!res3.ok) throw new Error("HTTP " + res3.status);
-        const e3Json = await res3.json();
-        latestEsp3Status = e3Json;
-        if ((Date.now() - lastEsp3SyncMs) > 2500) {
-          if (typeof e3Json.auto_lcd === "boolean") uiAutoLcd = e3Json.auto_lcd;
-          if (Number.isInteger(e3Json.default_page) && e3Json.default_page >= 0 && e3Json.default_page <= 4) {
-            defaultLcdPage = e3Json.default_page;
-          }
-          if (["AUTO", "MANUAL_ON", "MANUAL_OFF"].includes(e3Json.lcd_pwr_mode)) {
-            lcdPwrMode = e3Json.lcd_pwr_mode;
-          }
-          saveLcdPref();
-        }
         esp3LanOk = true;
+        applyEsp3StatusPayload(await res3.json());
       } catch (_) {
         clearTimeout(t3); esp3LanOk = false;
       }
